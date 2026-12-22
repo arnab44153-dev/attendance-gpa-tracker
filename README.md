@@ -6,7 +6,7 @@ A full-stack academic dashboard built to help students manage daily attendance, 
 
 ## 🌐 Live Demo
 
-**Coming soon** — PulseTrack requires a hosted Python backend and database before a public live demo can be available.
+🚀 **Try PulseTrack here:** [https://attendance-gpa-tracker.onrender.com](https://attendance-gpa-tracker.onrender.com)
 
 ---
 
