@@ -1,29 +1,108 @@
-# PulseTrack — Student Attendance & GPA Tracker
+# 📊 PulseTrack — Student Attendance & GPA Tracker
 
-A full-stack personal academic dashboard built with **Python (FastAPI)**, **SQLite**, and a responsive vanilla **HTML/CSS/JS** frontend. Designed for fast daily attendance logging and live SGPA planning.
+A full-stack academic dashboard built to help students manage daily attendance, monitor subject-wise progress, and estimate their SGPA. PulseTrack combines a timetable, attendance tools, and GPA planning in one place.
 
-## Features
-- **Today's Classes Timetable View:** Filter classes by weekday (Mon–Sun), support multi-hour lab weights (`2x`), and log `+ Attended` / `+ Missed` with 1-click **Undo**.
-- **Smart Skip / Attend Buffer Calculator:** Automatically calculates how many classes you can safely miss or must attend consecutively to hit your target attendance threshold (default 75%).
-- **SGPA Estimator & What-If Mode:** Test grade changes live with delta previews (`+0.25` / `-0.15`) before saving them to the database.
-- **Custom Editable Grading Scale:** Pre-seeded with a 10-point scale (`O` to `F`) and fully customizable to any college grading system (including 4-point GPA).
-- **Backup & Demo Mode:** 1-click CSV/JSON export and a **Load Demo Data** button for instant testing.
+---
 
-## Tech Stack
-- **Backend:** Python, FastAPI, Uvicorn, Pydantic
-- **Database:** SQLite (`subjects`, `timetable_slots`, `attendance_logs`, `grade_scale`)
-- **Frontend:** Vanilla HTML5, CSS3, JavaScript (Fetch API)
+## 🌐 Live Demo
 
-## Run Locally
-```bash
-git clone [https://github.com/](https://github.com/)<your-username>/attendance-gpa-tracker.git
-cd attendance-gpa-tracker
+**Coming soon** — PulseTrack requires a hosted Python backend and database before a public live demo can be available.
 
-python -m venv .venv
-# Windows:
-.venv\Scripts\activate
-# Mac/Linux:
-# source .venv/bin/activate
+---
 
-pip install -r requirements.txt
-uvicorn main:app --reload
+## ✨ Features
+
+- 📅 **Weekly Timetable:** View classes by day of the week.
+- ✅ **Quick Attendance Logging:** Mark classes as attended or missed with one click.
+- ↩️ **Undo Support:** Reverse the latest attendance action when needed.
+- 🧮 **Attendance Buffer Calculator:** Check how many classes you can skip or need to attend to reach your target attendance percentage.
+- 🎓 **SGPA Estimator:** Estimate your SGPA and explore different grade scenarios.
+- 📈 **What-If Mode:** Preview how grade changes can affect your SGPA.
+- ⚙️ **Custom Grading Scale:** Edit the default 10-point grading scale to match your college's system.
+- 💾 **Data Backup:** Export your data in CSV or JSON format.
+- 🧪 **Demo Mode:** Load sample data to explore the dashboard.
+
+---
+
+## 🛠️ Tech Stack
+
+| Part | Technology |
+| --- | --- |
+| Backend | Python, FastAPI, Uvicorn |
+| Validation | Pydantic |
+| Database | SQLite |
+| Frontend | HTML5, CSS3, Vanilla JavaScript |
+| API Communication | Fetch API |
+
+---
+
+## 📂 Project Structure
+
+```
+attendance-gpa-tracker/
+│
+├── main.py              # FastAPI application entry point
+├── db.py                # Database setup and operations
+├── services.py          # Shared application services
+├── extra_routes.py      # Additional application routes
+├── timetable_routes.py  # Timetable and attendance routes
+├── gpa_routes.py        # GPA-related routes
+├── requirements.txt     # Python dependencies
+│
+├── static/
+│   ├── index.html        # Main dashboard
+│   ├── styles.css        # Application styling
+│   ├── app.js            # Main frontend logic
+│   ├── subjects.js       # Subject management
+│   └── gpa.js            # GPA calculator logic
+│
+└── README.md
+```
+
+---
+
+## 🎯 Main Modules
+
+**Attendance Management**
+- Organize classes by weekday.
+- Record attended and missed classes.
+- Track attendance against a target threshold.
+
+**Timetable**
+- View the weekly class schedule.
+- Support multi-hour lab sessions.
+
+**GPA Planning**
+- Estimate SGPA using subject grades and credits.
+- Try different grade combinations before updating records.
+- Customize the grading scale.
+
+**Data & Testing**
+- Export records for backup.
+- Load demo data to try the dashboard.
+
+---
+
+## 📚 What I Practised
+
+- Building REST APIs with FastAPI
+- Connecting Python applications to SQLite
+- Organizing backend code using separate route modules
+- Connecting a JavaScript frontend to backend APIs
+- Handling attendance and GPA calculations
+- Working with CSV and JSON data exports
+- Building a responsive dashboard interface
+
+---
+
+## 👨‍💻 Author
+
+**Arnab Mahato**
+
+GitHub: [@arnab44153-dev](https://github.com/arnab44153-dev)
+
+---
+
+## ⭐ Support
+
+If you find this project useful, consider giving the repository a star!
