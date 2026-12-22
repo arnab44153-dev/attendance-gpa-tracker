@@ -1,0 +1,90 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>PulseTrack // Attendance & GPA</title>
+  <link rel="stylesheet" href="/static/styles.css" />
+</head>
+<body>
+  <div class="app-shell">
+    <header class="topbar">
+      <div class="brand">
+        <span class="brand-tag">SYS // v1.0</span>
+        <h1>PulseTrack</h1>
+      </div>
+      <div class="header-metrics">
+        <div class="metric-pill">
+          <span class="metric-label">OVERALL ATT.</span>
+          <span class="metric-value" id="hdr-attendance">--%</span>
+        </div>
+        <div class="metric-pill">
+          <span class="metric-label">EST. SGPA</span>
+          <span class="metric-value accent" id="hdr-sgpa">--</span>
+        </div>
+      </div>
+    </header>
+
+    <nav class="tabs" role="tablist">
+      <button class="tab-btn active" data-tab="today" role="tab">Today's Classes</button>
+      <button class="tab-btn" data-tab="subjects" role="tab">All Subjects</button>
+      <button class="tab-btn" data-tab="gpa" role="tab">GPA &amp; Scale</button>
+    </nav>
+
+    <main class="content">
+      <section id="tab-today" class="tab-panel active">
+        <div class="section-head">
+          <div>
+            <h2 id="today-heading">Today's Schedule</h2>
+            <p class="muted" id="today-subtitle">Loading schedule...</p>
+          </div>
+          <button class="btn btn-secondary" id="btn-manage-timetable">+ Add Timetable Slot</button>
+        </div>
+        <div id="today-list" class="card-grid">
+          <div class="empty-box">Ready for Step 10: Today's Classes quick-logging.</div>
+        </div>
+      </section>
+
+      <section id="tab-subjects" class="tab-panel">
+        <div class="section-head">
+          <div>
+            <h2>All Subjects</h2>
+            <p class="muted">Track attendance buffers and target thresholds</p>
+          </div>
+          <button class="btn btn-primary" id="btn-add-subject">+ Add Subject</button>
+        </div>
+        <div id="subjects-list" class="card-grid">
+          <div class="empty-box">Ready for Step 11: Subject cards &amp; Add/Edit modal.</div>
+        </div>
+      </section>
+
+      <section id="tab-gpa" class="tab-panel">
+        <div class="section-head">
+          <div>
+            <h2>SGPA &amp; What-If Simulator</h2>
+            <p class="muted">Test grade changes live without overwriting saved grades</p>
+          </div>
+          <button class="btn btn-secondary" id="btn-edit-scale">Edit Grade Scale</button>
+        </div>
+        <div id="gpa-workspace">
+          <div class="empty-box">Ready for Step 12: What-If SGPA &amp; Custom Scale editor.</div>
+        </div>
+      </section>
+    </main>
+    <footer class="utility-bar">
+      <button class="btn btn-ghost" id="btn-load-demo">Load Demo Data</button>
+      <div style="display:flex;gap:8px;flex-wrap:wrap;">
+        <a class="btn btn-ghost" href="/api/export/csv" style="text-decoration:none;">Export CSV</a>
+        <a class="btn btn-ghost" href="/api/export/json" style="text-decoration:none;">Export JSON</a>
+      </div>
+    </footer>
+  </div>
+
+  <div id="modal-root" class="modal-backdrop hidden"></div>
+  <div id="toast" class="toast hidden"></div>
+
+  <script src="/static/app.js"></script>
+  <script src="/static/subjects.js"></script>
+  <script src="/static/gpa.js"></script>
+</body>
+</html>
