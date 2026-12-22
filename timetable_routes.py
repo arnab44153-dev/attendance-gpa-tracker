@@ -1,9 +1,10 @@
 from datetime import date
 from typing import Optional
 
-from fastapi import APIRouter, HTTPException, Query
+from fastapi import APIRouter, Depends, HTTPException, Query
 from pydantic import BaseModel, Field
 
+from auth_routes import get_current_user
 from db import get_connection
 from services import get_subject_with_stats
 
@@ -22,51 +23,49 @@ DAY_NAMES = [
 
 class TimetableSlotCreate(BaseModel):
     subject_id: int
-    day_of_week: int = Field(..., ge=0, le=6, description="0=Monday ... 6=Sunday")
-    start_time: str = Field(..., min_length=4, max_length=10, examples=["09:00"])
+    day_of_week: int = Field(..., ge=0, le=6)
+    start_time: str = Field(..., min_length=4, max_length=10)
     class_weight: int = Field(default=1, ge=1, le=6)
 
 
 @router.get("/timetable")
-def list_timetable():
+def list_timetable(user: dict = Depends(get_current_user)):
     with get_connection() as conn:
         rows = conn.execute(
             """
             SELECT
-                t.id,
-                t.subject_id,
-                s.name AS subject_name,
-                t.day_of_week,
-                t.start_time,
-                t.class_weight
+                t.id, t.subject_id, s.name AS subject_name,
+                t.day_of_week, t.start_time, t.class_weight
             FROM timetable_slots t
             JOIN subjects s ON s.id = t.subject_id
+            WHERE t.user_id = ?
             ORDER BY t.day_of_week ASC, t.start_time ASC
-            """
+            """,
+            (user["id"],),
         ).fetchall()
 
-    return [
-        {**dict(row), "day_name": DAY_NAMES[row["day_of_week"]]}
-        for row in rows
-    ]
+    return [{**dict(row), "day_name": DAY_NAMES[row["day_of_week"]]} for row in rows]
 
 
 @router.post("/timetable", status_code=201)
-def create_timetable_slot(payload: TimetableSlotCreate):
+def create_timetable_slot(
+    payload: TimetableSlotCreate, user: dict = Depends(get_current_user)
+):
     start_time = payload.start_time.strip()
     with get_connection() as conn:
         subject = conn.execute(
-            "SELECT id, name FROM subjects WHERE id = ?", (payload.subject_id,)
+            "SELECT id, name FROM subjects WHERE id = ? AND user_id = ?",
+            (payload.subject_id, user["id"]),
         ).fetchone()
         if not subject:
             raise HTTPException(status_code=404, detail="Subject not found.")
 
         cur = conn.execute(
             """
-            INSERT INTO timetable_slots (subject_id, day_of_week, start_time, class_weight)
-            VALUES (?, ?, ?, ?)
+            INSERT INTO timetable_slots (user_id, subject_id, day_of_week, start_time, class_weight)
+            VALUES (?, ?, ?, ?, ?)
             """,
-            (payload.subject_id, payload.day_of_week, start_time, payload.class_weight),
+            (user["id"], payload.subject_id, payload.day_of_week, start_time, payload.class_weight),
         )
         conn.commit()
 
@@ -82,9 +81,12 @@ def create_timetable_slot(payload: TimetableSlotCreate):
 
 
 @router.delete("/timetable/{slot_id}")
-def delete_timetable_slot(slot_id: int):
+def delete_timetable_slot(slot_id: int, user: dict = Depends(get_current_user)):
     with get_connection() as conn:
-        cur = conn.execute("DELETE FROM timetable_slots WHERE id = ?", (slot_id,))
+        cur = conn.execute(
+            "DELETE FROM timetable_slots WHERE id = ? AND user_id = ?",
+            (slot_id, user["id"]),
+        )
         conn.commit()
         if cur.rowcount == 0:
             raise HTTPException(status_code=404, detail="Timetable slot not found.")
@@ -93,7 +95,8 @@ def delete_timetable_slot(slot_id: int):
 
 @router.get("/today")
 def get_today_classes(
-    day_of_week: Optional[int] = Query(default=None, ge=0, le=6)
+    day_of_week: Optional[int] = Query(default=None, ge=0, le=6),
+    user: dict = Depends(get_current_user),
 ):
     today = date.today()
     target_day = today.weekday() if day_of_week is None else day_of_week
@@ -104,25 +107,25 @@ def get_today_classes(
             """
             SELECT id, subject_id, day_of_week, start_time, class_weight
             FROM timetable_slots
-            WHERE day_of_week = ?
+            WHERE user_id = ? AND day_of_week = ?
             ORDER BY start_time ASC
             """,
-            (target_day,),
+            (user["id"], target_day),
         ).fetchall()
 
         classes = []
         for slot in slots:
-            stats = get_subject_with_stats(conn, slot["subject_id"])
+            stats = get_subject_with_stats(conn, user["id"], slot["subject_id"])
             if not stats:
                 continue
             logged = conn.execute(
                 """
                 SELECT status FROM attendance_logs
-                WHERE subject_id = ? AND log_date = ?
+                WHERE user_id = ? AND subject_id = ? AND log_date = ?
                 ORDER BY id DESC
                 LIMIT 1
                 """,
-                (slot["subject_id"], today_iso),
+                (user["id"], slot["subject_id"], today_iso),
             ).fetchone()
 
             classes.append(

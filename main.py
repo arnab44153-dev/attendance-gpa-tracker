@@ -1,21 +1,22 @@
-from pathlib import Path
-from fastapi.responses import FileResponse
-from fastapi.staticfiles import StaticFiles
-
 from contextlib import asynccontextmanager
 from datetime import date
+from pathlib import Path
 import sqlite3
 from typing import Literal, Optional
 
-from fastapi import FastAPI, HTTPException
+from fastapi import Depends, FastAPI, HTTPException, Request
 from fastapi.middleware.cors import CORSMiddleware
+from fastapi.responses import FileResponse, RedirectResponse
+from fastapi.staticfiles import StaticFiles
 from pydantic import BaseModel, Field
 
+from auth_routes import get_current_user, get_optional_user, router as auth_router
 from db import get_connection, init_db
+from extra_routes import router as extra_router
+from gpa_routes import router as gpa_router
 from services import get_subject_with_stats, list_subjects_with_stats
 from timetable_routes import router as timetable_router
-from gpa_routes import router as gpa_router
-from extra_routes import router as extra_router
+
 
 @asynccontextmanager
 async def lifespan(_app: FastAPI):
@@ -23,7 +24,7 @@ async def lifespan(_app: FastAPI):
     yield
 
 
-app = FastAPI(title="Student Attendance & GPA Tracker", lifespan=lifespan)
+app = FastAPI(title="PulseTrack // Student Attendance & GPA Tracker", lifespan=lifespan)
 
 app.add_middleware(
     CORSMiddleware,
@@ -31,9 +32,12 @@ app.add_middleware(
     allow_methods=["*"],
     allow_headers=["*"],
 )
+
+app.include_router(auth_router)
 app.include_router(timetable_router)
 app.include_router(gpa_router)
 app.include_router(extra_router)
+
 
 class SubjectCreate(BaseModel):
     name: str = Field(..., min_length=1, max_length=100)
@@ -61,16 +65,14 @@ def health_check():
     return {"status": "ok"}
 
 
-# --- SUBJECTS ---
-
 @app.get("/api/subjects")
-def list_subjects():
+def list_subjects(user: dict = Depends(get_current_user)):
     with get_connection() as conn:
-        return list_subjects_with_stats(conn)
+        return list_subjects_with_stats(conn, user["id"])
 
 
 @app.post("/api/subjects", status_code=201)
-def create_subject(payload: SubjectCreate):
+def create_subject(payload: SubjectCreate, user: dict = Depends(get_current_user)):
     name = payload.name.strip()
     if not name:
         raise HTTPException(status_code=400, detail="Subject name cannot be empty.")
@@ -79,22 +81,25 @@ def create_subject(payload: SubjectCreate):
         with get_connection() as conn:
             cur = conn.execute(
                 """
-                INSERT INTO subjects (name, credits, target_pct, expected_grade)
-                VALUES (?, ?, ?, ?)
+                INSERT INTO subjects (user_id, name, credits, target_pct, expected_grade)
+                VALUES (?, ?, ?, ?, ?)
                 """,
-                (name, payload.credits, payload.target_pct, payload.expected_grade),
+                (user["id"], name, payload.credits, payload.target_pct, payload.expected_grade),
             )
             conn.commit()
-            return get_subject_with_stats(conn, cur.lastrowid)
+            return get_subject_with_stats(conn, user["id"], cur.lastrowid)
     except sqlite3.IntegrityError:
         raise HTTPException(status_code=409, detail="A subject with this name already exists.")
 
 
 @app.put("/api/subjects/{subject_id}")
-def update_subject(subject_id: int, payload: SubjectUpdate):
+def update_subject(
+    subject_id: int, payload: SubjectUpdate, user: dict = Depends(get_current_user)
+):
     with get_connection() as conn:
         existing = conn.execute(
-            "SELECT * FROM subjects WHERE id = ?", (subject_id,)
+            "SELECT * FROM subjects WHERE id = ? AND user_id = ?",
+            (subject_id, user["id"]),
         ).fetchone()
         if not existing:
             raise HTTPException(status_code=404, detail="Subject not found.")
@@ -107,56 +112,62 @@ def update_subject(subject_id: int, payload: SubjectUpdate):
 
         if updates:
             set_clause = ", ".join(f"{col} = ?" for col in updates)
-            values = list(updates.values()) + [subject_id]
+            values = list(updates.values()) + [subject_id, user["id"]]
             try:
-                conn.execute(f"UPDATE subjects SET {set_clause} WHERE id = ?", values)
+                conn.execute(
+                    f"UPDATE subjects SET {set_clause} WHERE id = ? AND user_id = ?",
+                    values,
+                )
                 conn.commit()
             except sqlite3.IntegrityError:
                 raise HTTPException(status_code=409, detail="A subject with this name already exists.")
 
-        return get_subject_with_stats(conn, subject_id)
+        return get_subject_with_stats(conn, user["id"], subject_id)
 
 
 @app.delete("/api/subjects/{subject_id}")
-def delete_subject(subject_id: int):
+def delete_subject(subject_id: int, user: dict = Depends(get_current_user)):
     with get_connection() as conn:
-        cur = conn.execute("DELETE FROM subjects WHERE id = ?", (subject_id,))
+        cur = conn.execute(
+            "DELETE FROM subjects WHERE id = ? AND user_id = ?",
+            (subject_id, user["id"]),
+        )
         conn.commit()
         if cur.rowcount == 0:
             raise HTTPException(status_code=404, detail="Subject not found.")
     return {"deleted": True, "id": subject_id}
 
 
-# --- ATTENDANCE LOGGING & UNDO ---
-
 @app.post("/api/attendance", status_code=201)
-def log_attendance(payload: AttendanceLogCreate):
+def log_attendance(payload: AttendanceLogCreate, user: dict = Depends(get_current_user)):
     log_date = payload.log_date or date.today().isoformat()
     with get_connection() as conn:
         exists = conn.execute(
-            "SELECT id FROM subjects WHERE id = ?", (payload.subject_id,)
+            "SELECT id FROM subjects WHERE id = ? AND user_id = ?",
+            (payload.subject_id, user["id"]),
         ).fetchone()
         if not exists:
             raise HTTPException(status_code=404, detail="Subject not found.")
 
         cur = conn.execute(
             """
-            INSERT INTO attendance_logs (subject_id, log_date, status, weight)
-            VALUES (?, ?, ?, ?)
+            INSERT INTO attendance_logs (user_id, subject_id, log_date, status, weight)
+            VALUES (?, ?, ?, ?, ?)
             """,
-            (payload.subject_id, log_date, payload.status, payload.weight),
+            (user["id"], payload.subject_id, log_date, payload.status, payload.weight),
         )
         conn.commit()
-        updated_subject = get_subject_with_stats(conn, payload.subject_id)
+        updated_subject = get_subject_with_stats(conn, user["id"], payload.subject_id)
 
     return {"log_id": cur.lastrowid, "subject": updated_subject}
 
 
 @app.delete("/api/attendance/undo/{subject_id}")
-def undo_last_attendance(subject_id: int):
+def undo_last_attendance(subject_id: int, user: dict = Depends(get_current_user)):
     with get_connection() as conn:
         exists = conn.execute(
-            "SELECT id FROM subjects WHERE id = ?", (subject_id,)
+            "SELECT id FROM subjects WHERE id = ? AND user_id = ?",
+            (subject_id, user["id"]),
         ).fetchone()
         if not exists:
             raise HTTPException(status_code=404, detail="Subject not found.")
@@ -164,40 +175,75 @@ def undo_last_attendance(subject_id: int):
         latest = conn.execute(
             """
             SELECT id FROM attendance_logs
-            WHERE subject_id = ?
+            WHERE subject_id = ? AND user_id = ?
             ORDER BY id DESC
             LIMIT 1
             """,
-            (subject_id,),
+            (subject_id, user["id"]),
         ).fetchone()
         if not latest:
             raise HTTPException(status_code=404, detail="No attendance logs to undo.")
 
-        conn.execute("DELETE FROM attendance_logs WHERE id = ?", (latest["id"],))
+        conn.execute(
+            "DELETE FROM attendance_logs WHERE id = ? AND user_id = ?",
+            (latest["id"], user["id"]),
+        )
         conn.commit()
-        updated_subject = get_subject_with_stats(conn, subject_id)
+        updated_subject = get_subject_with_stats(conn, user["id"], subject_id)
 
     return {"undone_log_id": latest["id"], "subject": updated_subject}
 
 
+@app.delete("/api/attendance/log/{log_id}")
+def delete_specific_log(log_id: int, user: dict = Depends(get_current_user)):
+    with get_connection() as conn:
+        cur = conn.execute(
+            "DELETE FROM attendance_logs WHERE id = ? AND user_id = ?",
+            (log_id, user["id"]),
+        )
+        conn.commit()
+        if cur.rowcount == 0:
+            raise HTTPException(status_code=404, detail="Attendance log not found.")
+    return {"deleted": True, "log_id": log_id}
+
+
 @app.get("/api/attendance/{subject_id}")
-def get_attendance_history(subject_id: int, limit: int = 20):
+def get_attendance_history(
+    subject_id: int, limit: int = 30, user: dict = Depends(get_current_user)
+):
     with get_connection() as conn:
         rows = conn.execute(
             """
             SELECT * FROM attendance_logs
-            WHERE subject_id = ?
-            ORDER BY id DESC
+            WHERE subject_id = ? AND user_id = ?
+            ORDER BY log_date DESC, id DESC
             LIMIT ?
             """,
-            (subject_id, limit),
+            (subject_id, user["id"], limit),
         ).fetchall()
     return [dict(row) for row in rows]
+
 
 STATIC_DIR = Path(__file__).parent / "static"
 app.mount("/static", StaticFiles(directory=STATIC_DIR), name="static")
 
 
 @app.get("/")
-def serve_frontend():
+def root_redirect(request: Request):
+    if get_optional_user(request):
+        return RedirectResponse(url="/dashboard", status_code=302)
+    return RedirectResponse(url="/login", status_code=302)
+
+
+@app.get("/login")
+def serve_login(request: Request):
+    if get_optional_user(request):
+        return RedirectResponse(url="/dashboard", status_code=302)
+    return FileResponse(STATIC_DIR / "login.html")
+
+
+@app.get("/dashboard")
+def serve_dashboard(request: Request):
+    if not get_optional_user(request):
+        return RedirectResponse(url="/login", status_code=302)
     return FileResponse(STATIC_DIR / "index.html")

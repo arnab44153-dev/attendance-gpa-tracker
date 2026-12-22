@@ -67,9 +67,11 @@ def calculate_attendance_stats(
     }
 
 
-def get_subject_with_stats(conn: sqlite3.Connection, subject_id: int) -> dict[str, Any] | None:
+def get_subject_with_stats(
+    conn: sqlite3.Connection, user_id: int, subject_id: int
+) -> dict[str, Any] | None:
     subject = conn.execute(
-        "SELECT * FROM subjects WHERE id = ?", (subject_id,)
+        "SELECT * FROM subjects WHERE id = ? AND user_id = ?", (subject_id, user_id)
     ).fetchone()
     if not subject:
         return None
@@ -80,9 +82,9 @@ def get_subject_with_stats(conn: sqlite3.Connection, subject_id: int) -> dict[st
             COALESCE(SUM(CASE WHEN status = 'attended' THEN weight ELSE 0 END), 0) AS attended,
             COALESCE(SUM(weight), 0) AS total
         FROM attendance_logs
-        WHERE subject_id = ?
+        WHERE subject_id = ? AND user_id = ?
         """,
-        (subject_id,),
+        (subject_id, user_id),
     ).fetchone()
 
     stats = calculate_attendance_stats(
@@ -93,7 +95,9 @@ def get_subject_with_stats(conn: sqlite3.Connection, subject_id: int) -> dict[st
     return {**dict(subject), **stats}
 
 
-def list_subjects_with_stats(conn: sqlite3.Connection) -> list[dict[str, Any]]:
+def list_subjects_with_stats(
+    conn: sqlite3.Connection, user_id: int
+) -> list[dict[str, Any]]:
     rows = conn.execute(
         """
         SELECT
@@ -101,10 +105,12 @@ def list_subjects_with_stats(conn: sqlite3.Connection) -> list[dict[str, Any]]:
             COALESCE(SUM(CASE WHEN a.status = 'attended' THEN a.weight ELSE 0 END), 0) AS attended,
             COALESCE(SUM(a.weight), 0) AS total
         FROM subjects s
-        LEFT JOIN attendance_logs a ON a.subject_id = s.id
+        LEFT JOIN attendance_logs a ON a.subject_id = s.id AND a.user_id = s.user_id
+        WHERE s.user_id = ?
         GROUP BY s.id
         ORDER BY s.name COLLATE NOCASE
-        """
+        """,
+        (user_id,),
     ).fetchall()
 
     result = []

@@ -1,0 +1,179 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Sign In // PulseTrack</title>
+  <link rel="stylesheet" href="/static/styles.css" />
+  <script src="https://accounts.google.com/gsi/client" async defer></script>
+  <style>
+    .login-wrap {
+      min-height: 100vh;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      padding: 20px;
+    }
+    .login-card {
+      width: 100%;
+      max-width: 430px;
+      background: var(--surface);
+      border: 1px solid var(--border);
+      padding: 28px;
+    }
+    .login-sub {
+      color: var(--muted);
+      font-size: 13px;
+      margin: 6px 0 22px;
+    }
+    .google-box {
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      min-height: 46px;
+      margin-bottom: 18px;
+    }
+    .divider {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      color: var(--muted);
+      font-family: var(--mono);
+      font-size: 11px;
+      margin: 18px 0;
+    }
+    .divider::before, .divider::after {
+      content: "";
+      flex: 1;
+      height: 1px;
+      background: var(--border);
+    }
+    .status-note {
+      font-size: 12px;
+      color: var(--muted);
+      border: 1px dashed var(--border);
+      padding: 10px 12px;
+      width: 100%;
+      text-align: center;
+    }
+    .error-msg {
+      color: var(--danger);
+      font-size: 13px;
+      margin-top: 12px;
+      text-align: center;
+    }
+  </style>
+</head>
+<body>
+  <div class="login-wrap">
+    <div class="login-card">
+      <span class="brand-tag">SYS // v2.0 STUDENT PORTAL</span>
+      <h1 style="font-size:28px;margin-top:4px;">PulseTrack</h1>
+      <p class="login-sub">Sign in to access your private attendance dashboard, timetable, and SGPA planner.</p>
+
+      <div id="google-section" class="google-box">
+        <div class="status-note">Checking Google Sign-In...</div>
+      </div>
+
+      <div class="divider">OR QUICK LOCAL LOGIN</div>
+
+      <form id="demo-login-form">
+        <div class="field">
+          <label>STUDENT NAME</label>
+          <input type="text" name="name" placeholder="e.g. Arnab Mahato" required />
+        </div>
+        <div class="field">
+          <label>GMAIL / EMAIL</label>
+          <input type="email" name="email" placeholder="e.g. arnab@gmail.com" required />
+        </div>
+        <button type="submit" class="btn btn-primary" style="width:100%;padding:10px;">
+          Enter My Dashboard →
+        </button>
+      </form>
+
+      <div id="login-error" class="error-msg hidden"></div>
+    </div>
+  </div>
+
+  <script>
+    const errBox = document.getElementById("login-error");
+
+    function showError(msg) {
+      errBox.textContent = msg;
+      errBox.classList.remove("hidden");
+    }
+
+    async function handleGoogleCredential(response) {
+      errBox.classList.add("hidden");
+      try {
+        const res = await fetch("/api/auth/google", {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({ credential: response.credential }),
+        });
+        const data = await res.json();
+        if (!res.ok) throw new Error(data.detail || "Google sign-in failed");
+        window.location.href = "/dashboard";
+      } catch (err) {
+        showError(err.message);
+      }
+    }
+
+    async function initGoogleButton() {
+      const box = document.getElementById("google-section");
+      try {
+        const res = await fetch("/api/auth/config");
+        const cfg = await res.json();
+
+        if (!cfg.google_enabled) {
+          box.innerHTML = `<div class="status-note">Google Sign-In activates automatically once <code>GOOGLE_CLIENT_ID</code> is added to <code>.env</code> (Step 6).</div>`;
+          return;
+        }
+
+        const waitForGsi = setInterval(() => {
+          if (window.google && window.google.accounts && window.google.accounts.id) {
+            clearInterval(waitForGsi);
+            box.innerHTML = "";
+            window.google.accounts.id.initialize({
+              client_id: cfg.google_client_id,
+              callback: handleGoogleCredential,
+            });
+            window.google.accounts.id.renderButton(box, {
+              theme: "filled_black",
+              size: "large",
+              width: 370,
+              text: "continue_with",
+            });
+          }
+        }, 100);
+      } catch (_) {
+        box.innerHTML = `<div class="status-note">Could not load Google Sign-In config.</div>`;
+      }
+    }
+
+    document.getElementById("demo-login-form").addEventListener("submit", async (e) => {
+      e.preventDefault();
+      errBox.classList.add("hidden");
+      const fd = new FormData(e.target);
+      try {
+        const res = await fetch("/api/auth/demo", {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({
+            name: fd.get("name").trim(),
+            email: fd.get("email").trim(),
+          }),
+        });
+        const data = await res.json();
+        if (!res.ok) throw new Error(data.detail || "Sign-in failed");
+        window.location.href = "/dashboard";
+      } catch (err) {
+        showError(err.message);
+      }
+    });
+
+    initGoogleButton();
+  </script>
+</body>
+</html>

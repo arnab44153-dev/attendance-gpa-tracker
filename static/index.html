@@ -29,6 +29,7 @@
       <button class="tab-btn active" data-tab="today" role="tab">Today's Classes</button>
       <button class="tab-btn" data-tab="subjects" role="tab">All Subjects</button>
       <button class="tab-btn" data-tab="gpa" role="tab">GPA &amp; Scale</button>
+      <button class="tab-btn" data-tab="profile" role="tab">Profile</button>
     </nav>
 
     <main class="content">
@@ -70,6 +71,15 @@
           <div class="empty-box">Ready for Step 12: What-If SGPA &amp; Custom Scale editor.</div>
         </div>
       </section>
+      <section id="tab-profile" class="tab-panel">
+  <div class="section-head">
+    <div>
+      <h2>Student Profile</h2>
+      <p class="muted">Your academic details, cumulative CGPA, and account</p>
+    </div>
+  </div>
+  <div id="profile-workspace"></div>
+</section>
     </main>
     <footer class="utility-bar">
       <button class="btn btn-ghost" id="btn-load-demo">Load Demo Data</button>
@@ -86,5 +96,6 @@
   <script src="/static/app.js"></script>
   <script src="/static/subjects.js"></script>
   <script src="/static/gpa.js"></script>
+  <script src="/static/profile.js"></script>
 </body>
 </html>

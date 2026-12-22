@@ -3,31 +3,44 @@ from datetime import date, timedelta
 import io
 import json
 
-from fastapi import APIRouter
+from fastapi import APIRouter, Depends
 from fastapi.responses import Response, StreamingResponse
 
-from db import DEFAULT_GRADE_SCALE, get_connection
+from auth_routes import get_current_user
+from db import get_connection, seed_grade_scale_for_user
 from services import list_subjects_with_stats
 
 router = APIRouter(prefix="/api", tags=["Export & Demo"])
 
 
 @router.get("/export/json")
-def export_json():
+def export_json(user: dict = Depends(get_current_user)):
+    uid = user["id"]
     with get_connection() as conn:
         data = {
             "exported_on": date.today().isoformat(),
+            "student": {
+                "name": user["name"],
+                "email": user["email"],
+                "college": user["college"],
+                "department": user["department"],
+                "semester": user["semester"],
+                "roll_number": user["roll_number"],
+            },
             "subjects": [
-                dict(r) for r in conn.execute("SELECT * FROM subjects ORDER BY id").fetchall()
+                dict(r) for r in conn.execute("SELECT * FROM subjects WHERE user_id = ? ORDER BY id", (uid,)).fetchall()
             ],
             "timetable_slots": [
-                dict(r) for r in conn.execute("SELECT * FROM timetable_slots ORDER BY id").fetchall()
+                dict(r) for r in conn.execute("SELECT * FROM timetable_slots WHERE user_id = ? ORDER BY id", (uid,)).fetchall()
             ],
             "attendance_logs": [
-                dict(r) for r in conn.execute("SELECT * FROM attendance_logs ORDER BY id").fetchall()
+                dict(r) for r in conn.execute("SELECT * FROM attendance_logs WHERE user_id = ? ORDER BY id", (uid,)).fetchall()
             ],
             "grade_scale": [
-                dict(r) for r in conn.execute("SELECT * FROM grade_scale ORDER BY sort_order").fetchall()
+                dict(r) for r in conn.execute("SELECT * FROM grade_scale WHERE user_id = ? ORDER BY sort_order", (uid,)).fetchall()
+            ],
+            "past_semesters": [
+                dict(r) for r in conn.execute("SELECT * FROM past_semesters WHERE user_id = ? ORDER BY id", (uid,)).fetchall()
             ],
         }
 
@@ -39,9 +52,9 @@ def export_json():
 
 
 @router.get("/export/csv")
-def export_csv():
+def export_csv(user: dict = Depends(get_current_user)):
     with get_connection() as conn:
-        subjects = list_subjects_with_stats(conn)
+        subjects = list_subjects_with_stats(conn, user["id"])
 
     output = io.StringIO()
     writer = csv.writer(output)
@@ -65,31 +78,29 @@ def export_csv():
 
 
 @router.post("/demo/load")
-def load_demo_data():
+def load_demo_data(user: dict = Depends(get_current_user)):
+    uid = user["id"]
     demo_subjects = [
-        ("Data Structures & Algorithms", 4.0, 75.0, "A+", 14, 2),  # 87.5% (safe)
-        ("Operating Systems", 4.0, 75.0, "A", 12, 4),              # 75.0% (warning/on edge)
-        ("Database Management", 3.0, 75.0, "B+", 9, 5),            # 64.3% (danger)
-        ("Computer Networks", 3.0, 75.0, "A", 11, 2),              # 84.6% (safe)
-        ("Algorithms Lab", 2.0, 75.0, "O", 7, 1),                  # 87.5% (safe)
+        ("Data Structures & Algorithms", 4.0, 75.0, "A+", 14, 2),
+        ("Operating Systems", 4.0, 75.0, "A", 12, 4),
+        ("Database Management", 3.0, 75.0, "B+", 9, 5),
+        ("Computer Networks", 3.0, 75.0, "A", 11, 2),
+        ("Algorithms Lab", 2.0, 75.0, "O", 7, 1),
     ]
 
     today = date.today()
     with get_connection() as conn:
-        conn.execute("DELETE FROM attendance_logs")
-        conn.execute("DELETE FROM timetable_slots")
-        conn.execute("DELETE FROM subjects")
-        conn.execute("DELETE FROM grade_scale")
-        conn.executemany(
-            "INSERT INTO grade_scale (label, points, sort_order) VALUES (?, ?, ?)",
-            DEFAULT_GRADE_SCALE,
-        )
+        conn.execute("DELETE FROM attendance_logs WHERE user_id = ?", (uid,))
+        conn.execute("DELETE FROM timetable_slots WHERE user_id = ?", (uid,))
+        conn.execute("DELETE FROM subjects WHERE user_id = ?", (uid,))
+        conn.execute("DELETE FROM grade_scale WHERE user_id = ?", (uid,))
+        seed_grade_scale_for_user(conn, uid)
 
         subject_ids = {}
         for name, credits, target_pct, grade, attended, missed in demo_subjects:
             cur = conn.execute(
-                "INSERT INTO subjects (name, credits, target_pct, expected_grade) VALUES (?, ?, ?, ?)",
-                (name, credits, target_pct, grade),
+                "INSERT INTO subjects (user_id, name, credits, target_pct, expected_grade) VALUES (?, ?, ?, ?, ?)",
+                (uid, name, credits, target_pct, grade),
             )
             sid = cur.lastrowid
             subject_ids[name] = sid
@@ -97,17 +108,16 @@ def load_demo_data():
             logs = []
             for i in range(attended):
                 d = (today - timedelta(days=i + 1)).isoformat()
-                logs.append((sid, d, "attended", 1))
+                logs.append((uid, sid, d, "attended", 1))
             for i in range(missed):
                 d = (today - timedelta(days=i + 1)).isoformat()
-                logs.append((sid, d, "missed", 1))
+                logs.append((uid, sid, d, "missed", 1))
             conn.executemany(
-                "INSERT INTO attendance_logs (subject_id, log_date, status, weight) VALUES (?, ?, ?, ?)",
+                "INSERT INTO attendance_logs (user_id, subject_id, log_date, status, weight) VALUES (?, ?, ?, ?, ?)",
                 logs,
             )
 
         timetable = [
-            # Mon (0) - Fri (4)
             ("Data Structures & Algorithms", 0, "09:00", 1),
             ("Operating Systems", 0, "11:00", 1),
             ("Database Management", 1, "10:00", 1),
@@ -122,8 +132,8 @@ def load_demo_data():
         ]
         for subj_name, day, time_str, weight in timetable:
             conn.execute(
-                "INSERT INTO timetable_slots (subject_id, day_of_week, start_time, class_weight) VALUES (?, ?, ?, ?)",
-                (subject_ids[subj_name], day, time_str, weight),
+                "INSERT INTO timetable_slots (user_id, subject_id, day_of_week, start_time, class_weight) VALUES (?, ?, ?, ?, ?)",
+                (uid, subject_ids[subj_name], day, time_str, weight),
             )
         conn.commit()
 

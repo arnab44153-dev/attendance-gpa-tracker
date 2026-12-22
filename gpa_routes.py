@@ -1,9 +1,10 @@
 from typing import Optional
 
-from fastapi import APIRouter, HTTPException
+from fastapi import APIRouter, Depends, HTTPException
 from pydantic import BaseModel, Field
 
-from db import DEFAULT_GRADE_SCALE, get_connection
+from auth_routes import get_current_user
+from db import get_connection, seed_grade_scale_for_user
 
 router = APIRouter(prefix="/api", tags=["GPA & Grade Scale"])
 
@@ -69,16 +70,24 @@ def _compute_sgpa(
 
 
 @router.get("/grade-scale")
-def get_grade_scale():
+def get_grade_scale(user: dict = Depends(get_current_user)):
     with get_connection() as conn:
         rows = conn.execute(
-            "SELECT id, label, points, sort_order FROM grade_scale ORDER BY sort_order ASC, points DESC"
+            """
+            SELECT id, label, points, sort_order
+            FROM grade_scale
+            WHERE user_id = ?
+            ORDER BY sort_order ASC, points DESC
+            """,
+            (user["id"],),
         ).fetchall()
     return [dict(row) for row in rows]
 
 
 @router.put("/grade-scale")
-def update_grade_scale(payload: GradeScaleUpdate):
+def update_grade_scale(
+    payload: GradeScaleUpdate, user: dict = Depends(get_current_user)
+):
     cleaned = []
     seen = set()
     for idx, entry in enumerate(payload.grades, start=1):
@@ -88,42 +97,44 @@ def update_grade_scale(payload: GradeScaleUpdate):
         if label.upper() in seen:
             raise HTTPException(status_code=400, detail=f"Duplicate grade label: {label}")
         seen.add(label.upper())
-        cleaned.append((label, entry.points, idx))
+        cleaned.append((user["id"], label, entry.points, idx))
 
     with get_connection() as conn:
-        conn.execute("DELETE FROM grade_scale")
+        conn.execute("DELETE FROM grade_scale WHERE user_id = ?", (user["id"],))
         conn.executemany(
-            "INSERT INTO grade_scale (label, points, sort_order) VALUES (?, ?, ?)",
+            "INSERT INTO grade_scale (user_id, label, points, sort_order) VALUES (?, ?, ?, ?)",
             cleaned,
         )
         conn.commit()
         rows = conn.execute(
-            "SELECT id, label, points, sort_order FROM grade_scale ORDER BY sort_order ASC"
+            "SELECT id, label, points, sort_order FROM grade_scale WHERE user_id = ? ORDER BY sort_order ASC",
+            (user["id"],),
         ).fetchall()
     return [dict(row) for row in rows]
 
 
 @router.post("/grade-scale/reset")
-def reset_grade_scale():
+def reset_grade_scale(user: dict = Depends(get_current_user)):
     with get_connection() as conn:
-        conn.execute("DELETE FROM grade_scale")
-        conn.executemany(
-            "INSERT INTO grade_scale (label, points, sort_order) VALUES (?, ?, ?)",
-            DEFAULT_GRADE_SCALE,
-        )
+        conn.execute("DELETE FROM grade_scale WHERE user_id = ?", (user["id"],))
+        seed_grade_scale_for_user(conn, user["id"])
         conn.commit()
         rows = conn.execute(
-            "SELECT id, label, points, sort_order FROM grade_scale ORDER BY sort_order ASC"
+            "SELECT id, label, points, sort_order FROM grade_scale WHERE user_id = ? ORDER BY sort_order ASC",
+            (user["id"],),
         ).fetchall()
     return [dict(row) for row in rows]
 
 
 @router.get("/gpa")
-def get_sgpa():
+def get_sgpa(user: dict = Depends(get_current_user)):
     with get_connection() as conn:
-        scale_rows = conn.execute("SELECT label, points FROM grade_scale").fetchall()
+        scale_rows = conn.execute(
+            "SELECT label, points FROM grade_scale WHERE user_id = ?", (user["id"],)
+        ).fetchall()
         subject_rows = conn.execute(
-            "SELECT id, name, credits, expected_grade FROM subjects ORDER BY name COLLATE NOCASE"
+            "SELECT id, name, credits, expected_grade FROM subjects WHERE user_id = ? ORDER BY name COLLATE NOCASE",
+            (user["id"],),
         ).fetchall()
 
     scale_map = {row["label"]: float(row["points"]) for row in scale_rows}
@@ -132,11 +143,16 @@ def get_sgpa():
 
 
 @router.post("/gpa/what-if")
-def simulate_what_if_sgpa(payload: WhatIfRequest):
+def simulate_what_if_sgpa(
+    payload: WhatIfRequest, user: dict = Depends(get_current_user)
+):
     with get_connection() as conn:
-        scale_rows = conn.execute("SELECT label, points FROM grade_scale").fetchall()
+        scale_rows = conn.execute(
+            "SELECT label, points FROM grade_scale WHERE user_id = ?", (user["id"],)
+        ).fetchall()
         subject_rows = conn.execute(
-            "SELECT id, name, credits, expected_grade FROM subjects ORDER BY name COLLATE NOCASE"
+            "SELECT id, name, credits, expected_grade FROM subjects WHERE user_id = ? ORDER BY name COLLATE NOCASE",
+            (user["id"],),
         ).fetchall()
 
     scale_map = {row["label"]: float(row["points"]) for row in scale_rows}

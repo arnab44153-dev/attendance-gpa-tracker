@@ -272,6 +272,7 @@ async function refreshAll() {
   await loadTodayView();
   if (typeof renderSubjectsView === "function") await renderSubjectsView();
   if (typeof renderGpaView === "function") await renderGpaView();
+  if (typeof renderProfileView === "function") await renderProfileView();
 }
 
 document.addEventListener("DOMContentLoaded", () => {
