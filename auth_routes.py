@@ -118,18 +118,6 @@ def _upsert_google_user(google_sub: str, email: str, name: str, avatar_url: str 
             "SELECT * FROM users WHERE google_sub = ?", (google_sub,)
         ).fetchone()
 
-        if not existing:
-            demo_row = conn.execute(
-                "SELECT * FROM users WHERE email = ? AND substr(google_sub, 1, 5) = 'demo:'",
-                (email_lower,),
-            ).fetchone()
-            if demo_row:
-                conn.execute(
-                    "UPDATE users SET google_sub = ?, avatar_url = ? WHERE id = ?",
-                    (google_sub, avatar_url, demo_row["id"]),
-                )
-                existing = demo_row
-
         if existing:
             if avatar_url:
                 conn.execute(
