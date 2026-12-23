@@ -1,108 +1,159 @@
-# 📊 PulseTrack — Student Attendance & GPA Tracker
+# PulseTrack — Student Attendance & GPA Tracker
 
-A full-stack academic dashboard built to help students manage daily attendance, monitor subject-wise progress, and estimate their SGPA. PulseTrack combines a timetable, attendance tools, and GPA planning in one place.
+PulseTrack is a full-stack student dashboard for managing class schedules, recording attendance, tracking subject progress, and estimating SGPA.
 
----
+## Live Demo
 
-## 🌐 Live Demo
+**Website:** https://attendance-gpa-tracker.onrender.com
 
-🚀 **Try PulseTrack here:** [https://attendance-gpa-tracker.onrender.com](https://attendance-gpa-tracker.onrender.com)
+## Features
 
----
+- **Google Sign-In:** Sign in with a Google account to keep your own academic data.
+- **Private Demo Sandbox:** Explore the app with an isolated demo session.
+- **Weekly Timetable:** View classes by weekday and manage class slots.
+- **Attendance Tracking:** Record attended or missed classes and review attendance history.
+- **Undo Attendance:** Reverse an attendance entry for the selected date.
+- **Attendance Buffer Calculator:** See how many classes you can miss or need to attend to reach your target.
+- **SGPA Estimator:** Estimate SGPA using subject credits and expected grades.
+- **What-If Mode:** Preview how changing grades affects SGPA.
+- **Custom Grading Scale:** Configure the grade labels and grade points used by the calculator.
+- **Data Export:** Download attendance and academic data as CSV or JSON.
+- **Profile & Past Semesters:** Manage profile details and add previous semester results.
 
-## ✨ Features
+## Tech Stack
 
-- 📅 **Weekly Timetable:** View classes by day of the week.
-- ✅ **Quick Attendance Logging:** Mark classes as attended or missed with one click.
-- ↩️ **Undo Support:** Reverse the latest attendance action when needed.
-- 🧮 **Attendance Buffer Calculator:** Check how many classes you can skip or need to attend to reach your target attendance percentage.
-- 🎓 **SGPA Estimator:** Estimate your SGPA and explore different grade scenarios.
-- 📈 **What-If Mode:** Preview how grade changes can affect your SGPA.
-- ⚙️ **Custom Grading Scale:** Edit the default 10-point grading scale to match your college's system.
-- 💾 **Data Backup:** Export your data in CSV or JSON format.
-- 🧪 **Demo Mode:** Load sample data to explore the dashboard.
-
----
-
-## 🛠️ Tech Stack
-
-| Part | Technology |
+| Area | Technology |
 | --- | --- |
 | Backend | Python, FastAPI, Uvicorn |
-| Validation | Pydantic |
-| Database | SQLite |
+| Data validation | Pydantic |
+| Cloud database | PostgreSQL (when `DATABASE_URL` is configured) |
+| Local database fallback | SQLite |
+| PostgreSQL driver | Psycopg 3 |
 | Frontend | HTML5, CSS3, Vanilla JavaScript |
-| API Communication | Fetch API |
+| Authentication | Google Identity Services, signed session cookies |
+| Hosting | Render |
 
----
+## Project Structure
 
-## 📂 Project Structure
-
-```
+```text
 attendance-gpa-tracker/
-│
-├── main.py              # FastAPI application entry point
-├── db.py                # Database setup and operations
-├── services.py          # Shared application services
-├── extra_routes.py      # Additional application routes
-├── timetable_routes.py  # Timetable and attendance routes
-├── gpa_routes.py        # GPA-related routes
-├── requirements.txt     # Python dependencies
-│
+├── main.py                 # FastAPI application, health check and core routes
+├── auth_routes.py          # Google authentication, demo sessions and profile APIs
+├── db.py                   # SQLite/PostgreSQL connection handling and schema setup
+├── services.py              # Shared attendance calculations and data helpers
+├── timetable_routes.py     # Timetable and today's-class APIs
+├── gpa_routes.py           # SGPA, grade-scale and what-if APIs
+├── extra_routes.py         # Demo data and CSV/JSON export APIs
+├── requirements.txt        # Python dependencies
+├── .env.example            # Example local environment configuration
+├── .gitignore              # Files excluded from Git
+├── tests/
+│   └── test_pulsetrack.py  # API and regression tests
 ├── static/
-│   ├── index.html        # Main dashboard
-│   ├── styles.css        # Application styling
-│   ├── app.js            # Main frontend logic
-│   ├── subjects.js       # Subject management
-│   └── gpa.js            # GPA calculator logic
-│
+│   ├── index.html          # Main dashboard
+│   ├── login.html          # Login and demo entry page
+│   ├── styles.css          # Application styles
+│   ├── app.js              # Main dashboard and attendance interactions
+│   ├── subjects.js         # Subject management
+│   ├── gpa.js              # GPA calculator interactions
+│   └── profile.js          # Profile and past-semester interactions
 └── README.md
 ```
 
----
+## Run Locally
 
-## 🎯 Main Modules
+### 1. Clone the repository
 
-**Attendance Management**
-- Organize classes by weekday.
-- Record attended and missed classes.
-- Track attendance against a target threshold.
+```bash
+git clone https://github.com/arnab44153-dev/attendance-gpa-tracker.git
+cd attendance-gpa-tracker
+```
 
-**Timetable**
-- View the weekly class schedule.
-- Support multi-hour lab sessions.
+### 2. Create and activate a virtual environment
 
-**GPA Planning**
-- Estimate SGPA using subject grades and credits.
-- Try different grade combinations before updating records.
-- Customize the grading scale.
+**Windows (PowerShell):**
 
-**Data & Testing**
-- Export records for backup.
-- Load demo data to try the dashboard.
+```powershell
+python -m venv .venv
+.\.venv\Scripts\Activate.ps1
+```
 
----
+**macOS / Linux:**
 
-## 📚 What I Practised
+```bash
+python3 -m venv .venv
+source .venv/bin/activate
+```
 
-- Building REST APIs with FastAPI
-- Connecting Python applications to SQLite
-- Organizing backend code using separate route modules
-- Connecting a JavaScript frontend to backend APIs
-- Handling attendance and GPA calculations
-- Working with CSV and JSON data exports
-- Building a responsive dashboard interface
+### 3. Install dependencies
 
----
+```bash
+pip install -r requirements.txt
+```
 
-## 👨‍💻 Author
+### 4. Configure environment variables
+
+Copy `.env.example` to `.env` and set the values for your environment.
+
+| Variable | Required? | Description |
+| --- | --- | --- |
+| `SESSION_SECRET` | Yes in production | Random secret used to sign session cookies. Use a strong random value of at least 32 characters. |
+| `GOOGLE_CLIENT_ID` | Optional for local demo | Google OAuth client ID. Required to enable Google Sign-In. |
+| `DATABASE_URL` | Optional locally; recommended in production | PostgreSQL connection URL. If omitted, the app uses its local SQLite database. |
+
+**Security:** Never commit your real `.env` file, session secret, OAuth credentials, or database URL. The `.env` file is ignored by Git. On Render, configure secrets in the service's Environment settings. Production startup rejects a missing or weak `SESSION_SECRET`.
+
+### 5. Start the application
+
+```bash
+uvicorn main:app --reload
+```
+
+Open http://127.0.0.1:8000 in your browser.
+
+## Database Notes
+
+- When `DATABASE_URL` contains a PostgreSQL URL, PulseTrack uses PostgreSQL through Psycopg.
+- When `DATABASE_URL` is not configured, PulseTrack uses a local SQLite database file.
+- For a hosted deployment, use a managed PostgreSQL database and keep its connection URL in Render environment variables.
+- Do not rely on an ephemeral application filesystem for production SQLite data.
+
+## Run Tests
+
+Run the API and regression test suite from the repository root:
+
+```bash
+python -m unittest discover -s tests -v
+```
+
+The tests cover health checks, authentication, isolated demo sessions, database connection cleanup, attendance and undo behaviour, input validation, history limits, timetable responses, GPA calculations, demo data, and exports.
+
+## Deployment on Render
+
+The live application is hosted on Render and is connected to the `main` branch of this GitHub repository.
+
+Required production configuration:
+
+- `SESSION_SECRET`: strong random secret (at least 32 characters).
+- `DATABASE_URL`: managed PostgreSQL connection URL for persistent cloud data.
+- `GOOGLE_CLIENT_ID`: configure this if Google Sign-In should be enabled.
+
+The application listens on Render's `PORT` and exposes `/api/health` as its health-check endpoint.
+
+## What I Practised
+
+- Building REST APIs with FastAPI.
+- Working with relational databases using SQLite and PostgreSQL.
+- Organizing backend code into route modules.
+- Connecting a JavaScript frontend to backend APIs.
+- Implementing authentication and session handling.
+- Writing automated API and regression tests.
+- Deploying and maintaining a full-stack application.
+
+## Author
 
 **Arnab Mahato**
 
 GitHub: [@arnab44153-dev](https://github.com/arnab44153-dev)
 
----
-
-## ⭐ Support
-
-If you find this project useful, consider giving the repository a star!
+If you find PulseTrack useful, feel free to star the repository.
