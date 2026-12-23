@@ -17,6 +17,7 @@ from services import get_subject_with_stats, list_subjects_with_stats
 from timetable_routes import router as timetable_router, validate_iso_date
 from assignment_routes import router as assignment_router
 from heatmap_routes import router as heatmap_router
+from exception_routes import router as exception_router
 
 @asynccontextmanager
 async def lifespan(_app: FastAPI):
@@ -39,6 +40,7 @@ app.include_router(gpa_router)
 app.include_router(extra_router)
 app.include_router(assignment_router)
 app.include_router(heatmap_router)
+app.include_router(exception_router)
 
 
 class SubjectCreate(BaseModel):
