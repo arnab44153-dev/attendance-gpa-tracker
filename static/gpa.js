@@ -1,24 +1,95 @@
+/*
+  PulseTrack v3.1 — GPA Calculator, Custom Grade Scale & What-If Simulator
+  Strictly confined to the GPA tab (zero GPA charts appear inside Today).
+*/
 let whatIfOverrides = {};
 let cachedGradeScale = [];
+
+function buildSemesterChartHtml(pastSemesters, currentSgpa, maxPoints) {
+  const bars = [];
+  (pastSemesters || []).forEach((sem) => {
+    bars.push({
+      label: sem.semester_name,
+      sub: `${sem.credits} cr`,
+      value: Number(sem.sgpa),
+      isCurrent: false,
+    });
+  });
+  if (currentSgpa !== null && currentSgpa !== undefined) {
+    bars.push({
+      label: "Current",
+      sub: "Est. SGPA",
+      value: Number(currentSgpa),
+      isCurrent: true,
+    });
+  }
+
+  if (bars.length === 0) return "";
+
+  const scaleMax = Math.max(Number(maxPoints || 10), ...bars.map((b) => b.value), 1);
+  const colsHtml = bars
+    .map((b) => {
+      const heightPct = Math.max(4, Math.min(100, (b.value / scaleMax) * 100));
+      return `
+        <div class="gpa-bar-col ${b.isCurrent ? "is-current" : ""}">
+          <span class="gpa-bar-val">${b.value.toFixed(2)}</span>
+          <div class="gpa-bar-track" title="${escapeHtml(b.label)}: ${b.value.toFixed(2)} / ${scaleMax}">
+            <div class="gpa-bar-fill" style="height:${heightPct.toFixed(1)}%"></div>
+          </div>
+          <span class="gpa-bar-label">${escapeHtml(b.label)}<br /><span style="opacity:0.75;">${escapeHtml(b.sub)}</span></span>
+        </div>
+      `;
+    })
+    .join("");
+
+  return `
+    <div class="gpa-chart-card">
+      <div class="bento-head">
+        <div>
+          <h3 class="bento-title">Semester Performance</h3>
+          <p class="bento-sub">Real SGPA trajectory from saved past semesters and current expected grades</p>
+        </div>
+        <span class="badge neutral">Scale / ${scaleMax}</span>
+      </div>
+      <div class="gpa-bars">${colsHtml}</div>
+    </div>
+  `;
+}
 
 async function renderGpaView() {
   const container = document.getElementById("gpa-workspace");
   if (!container) return;
 
   try {
-    const [scale, gpa] = await Promise.all([
+    const [scale, gpa, me] = await Promise.all([
       apiFetch("/grade-scale"),
       apiFetch("/gpa/what-if", {
         method: "POST",
         body: JSON.stringify({ overrides: whatIfOverrides }),
       }),
+      apiFetch("/auth/me").catch(() => ({ past_semesters: [] })),
     ]);
     cachedGradeScale = scale;
+    const pastSemesters = (me && me.past_semesters) || [];
+
+    // Real cumulative CGPA calculation
+    let cgpaWeighted = pastSemesters.reduce(
+      (sum, sem) => sum + Number(sem.credits) * Number(sem.sgpa),
+      0
+    );
+    let cgpaCredits = pastSemesters.reduce((sum, sem) => sum + Number(sem.credits), 0);
+    if (gpa.current_sgpa !== null && gpa.graded_credits > 0) {
+      cgpaWeighted += gpa.current_sgpa * gpa.graded_credits;
+      cgpaCredits += gpa.graded_credits;
+    }
+    const cumulativeCgpa = cgpaCredits > 0 ? (cgpaWeighted / cgpaCredits).toFixed(2) : "--";
 
     if (gpa.subjects.length === 0) {
       container.innerHTML = `
+        ${pastSemesters.length > 0 ? buildSemesterChartHtml(pastSemesters, null, gpa.max_points) : ""}
         <div class="empty-box">
-          No subjects yet. Add subjects in the <strong>All Subjects</strong> tab to calculate SGPA.
+          <span>No subjects yet. Add subjects to calculate your current SGPA and run What-If scenarios.</span>
+          <button type="button" class="btn btn-primary btn-sm" onclick="switchTab('subjects')">Go to Subjects</button>
         </div>
       `;
       return;
@@ -35,7 +106,7 @@ async function renderGpaView() {
         const currentLabel = s.grade || "";
         const isChanged = Object.prototype.hasOwnProperty.call(whatIfOverrides, s.id);
         const options = [
-          `<option value="">— Unset —</option>`,
+          `<option value="">Unset</option>`,
           ...scale.map(
             (g) =>
               `<option value="${escapeHtml(g.label)}" ${
@@ -46,10 +117,10 @@ async function renderGpaView() {
 
         return `
           <tr class="${isChanged ? "row-changed" : ""}">
-            <td>${escapeHtml(s.name)}</td>
+            <td><strong>${escapeHtml(s.name)}</strong></td>
             <td class="mono">${s.credits}</td>
             <td>
-              <select class="grade-select" data-subject-id="${s.id}">
+              <select class="grade-select" data-subject-id="${s.id}" aria-label="Grade for ${escapeHtml(s.name)}">
                 ${options}
               </select>
             </td>
@@ -60,19 +131,38 @@ async function renderGpaView() {
       })
       .join("");
 
+    const gradedPct =
+      gpa.total_credits > 0 ? Math.min(100, (gpa.graded_credits / gpa.total_credits) * 100) : 0;
+
     container.innerHTML = `
       <div class="gpa-summary">
         <div class="summary-card">
-          <div class="metric-label">SAVED SGPA</div>
+          <div class="metric-label">Saved SGPA</div>
           <div class="summary-value">${gpa.current_sgpa !== null ? gpa.current_sgpa.toFixed(2) : "--"}</div>
           <div class="muted">Out of ${gpa.max_points}</div>
         </div>
         <div class="summary-card accent-border">
-          <div class="metric-label">WHAT-IF PREVIEW ${deltaHtml}</div>
+          <div class="metric-label" style="display:flex;align-items:center;gap:6px;flex-wrap:wrap;">
+            <span>What-If Preview</span> ${deltaHtml}
+          </div>
           <div class="summary-value accent">${gpa.simulated_sgpa !== null ? gpa.simulated_sgpa.toFixed(2) : "--"}</div>
-          <div class="muted">${gpa.graded_credits} / ${gpa.total_credits} credits graded</div>
+          <div class="muted">${hasOverrides ? "Live simulation active" : "Adjust any grade below"}</div>
+        </div>
+        <div class="summary-card">
+          <div class="metric-label">Cumulative CGPA</div>
+          <div class="summary-value">${cumulativeCgpa}</div>
+          <div class="muted">${cgpaCredits > 0 ? `${cgpaCredits} total credits` : "Add past semesters in Profile"}</div>
+        </div>
+        <div class="summary-card">
+          <div class="metric-label">Credits Graded</div>
+          <div class="summary-value">${gpa.graded_credits}<span class="muted" style="font-size:15px;"> / ${gpa.total_credits}</span></div>
+          <div class="progress-track" style="margin-top:6px;">
+            <div class="progress-fill primary" style="width:${gradedPct.toFixed(1)}%"></div>
+          </div>
         </div>
       </div>
+
+      ${buildSemesterChartHtml(pastSemesters, gpa.simulated_sgpa, gpa.max_points)}
 
       ${
         hasOverrides
@@ -80,8 +170,8 @@ async function renderGpaView() {
           <div class="whatif-bar">
             <span>You have unsaved What-If grade changes.</span>
             <div style="display:flex;gap:8px;">
-              <button class="btn btn-ghost" id="btn-reset-whatif">Reset</button>
-              <button class="btn btn-primary" id="btn-save-whatif">Save Grades</button>
+              <button type="button" class="btn btn-ghost btn-sm" id="btn-reset-whatif">Reset</button>
+              <button type="button" class="btn btn-primary btn-sm" id="btn-save-whatif">Save Grades</button>
             </div>
           </div>
           `
@@ -125,7 +215,7 @@ async function renderGpaView() {
       saveBtn.addEventListener("click", saveWhatIfGrades);
     }
   } catch (err) {
-    showToast(err.message);
+    showToast(err.message, "error");
   }
 }
 
@@ -144,7 +234,7 @@ async function saveWhatIfGrades() {
     showToast("Saved grades to database");
     await refreshAll();
   } catch (err) {
-    showToast(err.message);
+    showToast(err.message, "error");
   }
 }
 
@@ -155,7 +245,7 @@ async function openGradeScaleModal() {
       scale = await apiFetch("/grade-scale");
       cachedGradeScale = scale;
     } catch (err) {
-      showToast(err.message);
+      showToast(err.message, "error");
       return;
     }
   }
@@ -164,7 +254,7 @@ async function openGradeScaleModal() {
     <div class="scale-row">
       <input type="text" class="scale-label" value="${escapeHtml(label)}" placeholder="A+" required />
       <input type="number" class="scale-points" step="0.1" min="0" max="100" value="${points}" placeholder="9.0" required />
-      <button type="button" class="icon-btn" onclick="this.parentElement.remove()">&times;</button>
+      <button type="button" class="icon-btn" aria-label="Remove grade row" onclick="this.parentElement.remove()">&times;</button>
     </div>
   `;
 
@@ -173,16 +263,16 @@ async function openGradeScaleModal() {
     `
     <form id="scale-form">
       <div class="scale-header">
-        <span>GRADE</span>
-        <span>POINTS</span>
+        <span>Grade</span>
+        <span>Points</span>
         <span></span>
       </div>
       <div id="scale-rows">
         ${scale.map((g) => rowTemplate(g.label, g.points)).join("")}
       </div>
-      <div style="display:flex;justify-content:space-between;margin-top:12px;">
-        <button type="button" class="btn btn-ghost" id="btn-add-grade-row">+ Add Row</button>
-        <button type="button" class="btn btn-ghost" id="btn-reset-scale">Reset Default 10-pt</button>
+      <div style="display:flex;justify-content:space-between;margin-top:12px;gap:8px;flex-wrap:wrap;">
+        <button type="button" class="btn btn-ghost btn-sm" id="btn-add-grade-row">+ Add Row</button>
+        <button type="button" class="btn btn-ghost btn-sm" id="btn-reset-scale">Reset Default 10-pt</button>
       </div>
       <div class="modal-actions">
         <button type="button" class="btn btn-ghost" onclick="closeModal()">Cancel</button>
@@ -203,7 +293,7 @@ async function openGradeScaleModal() {
       showToast("Reset to default 10-point scale");
       await refreshAll();
     } catch (err) {
-      showToast(err.message);
+      showToast(err.message, "error");
     }
   };
 
@@ -224,7 +314,7 @@ async function openGradeScaleModal() {
       showToast("Custom grade scale saved");
       await refreshAll();
     } catch (err) {
-      showToast(err.message);
+      showToast(err.message, "error");
     }
   };
 }
