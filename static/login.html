@@ -5,7 +5,7 @@
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
   <title>Sign In // PulseTrack</title>
   <link rel="stylesheet" href="/static/styles.css" />
-  <script src="https://accounts.google.com/gsi/client" async defer></script>
+  <script id="gsi-script" src="https://accounts.google.com/gsi/client" async defer onerror="window.gsiScriptFailed = true"></script>
   <style>
     .login-wrap {
       min-height: 100vh;
@@ -88,18 +88,51 @@
       <button type="button" id="btn-demo-sandbox" class="btn btn-secondary" style="width:100%;padding:10px;">
         Try Demo Sandbox (No Sign-Up) →
       </button>
-      <p class="demo-note">Shared sandbox account for testing — use Google Sign-In for your private data.</p>
-
+      <p class="demo-note">Private sandbox session for testing — use Google Sign-In to keep your data across devices.</p>
       <div id="login-error" class="error-msg hidden"></div>
     </div>
   </div>
 
   <script>
     const errBox = document.getElementById("login-error");
+    const GSI_TIMEOUT_MS = 8000;
+    let gsiPollTimer = null;
 
     function showError(msg) {
       errBox.textContent = msg;
       errBox.classList.remove("hidden");
+    }
+
+    function renderGoogleFallback(message) {
+      const box = document.getElementById("google-section");
+      box.innerHTML = `
+        <div class="status-note">
+          <div>${message}</div>
+          <button type="button" id="btn-retry-google" class="btn btn-ghost" style="margin-top:8px;">
+            Retry Google Sign-In
+          </button>
+        </div>
+      `;
+      document.getElementById("btn-retry-google").addEventListener("click", reloadGsiScript);
+    }
+
+    function reloadGsiScript() {
+      window.gsiScriptFailed = false;
+      const oldScript = document.getElementById("gsi-script");
+      if (oldScript) oldScript.remove();
+
+      const box = document.getElementById("google-section");
+      box.innerHTML = `<div class="status-note">Loading Google Sign-In...</div>`;
+
+      const script = document.createElement("script");
+      script.id = "gsi-script";
+      script.src = "https://accounts.google.com/gsi/client";
+      script.async = true;
+      script.defer = true;
+      script.onerror = () => { window.gsiScriptFailed = true; };
+      document.head.appendChild(script);
+
+      initGoogleButton();
     }
 
     async function handleGoogleCredential(response) {
@@ -120,8 +153,14 @@
 
     async function initGoogleButton() {
       const box = document.getElementById("google-section");
+      if (gsiPollTimer) {
+        clearInterval(gsiPollTimer);
+        gsiPollTimer = null;
+      }
+
       try {
         const res = await fetch("/api/auth/config");
+        if (!res.ok) throw new Error("Config request failed");
         const cfg = await res.json();
 
         if (!cfg.google_enabled) {
@@ -129,25 +168,44 @@
           return;
         }
 
-        const waitForGsi = setInterval(() => {
+        const startedAt = Date.now();
+        const renderBtn = () => {
+          box.innerHTML = "";
+          const btnWidth = Math.min(340, Math.max(240, Math.floor(box.clientWidth || 300)));
+          window.google.accounts.id.initialize({
+            client_id: cfg.google_client_id,
+            callback: handleGoogleCredential,
+          });
+          window.google.accounts.id.renderButton(box, {
+            theme: "filled_black",
+            size: "large",
+            width: btnWidth,
+            text: "continue_with",
+          });
+        };
+
+        if (window.google && window.google.accounts && window.google.accounts.id) {
+          renderBtn();
+          return;
+        }
+
+        gsiPollTimer = setInterval(() => {
           if (window.google && window.google.accounts && window.google.accounts.id) {
-            clearInterval(waitForGsi);
-            box.innerHTML = "";
-            const btnWidth = Math.min(340, Math.max(240, Math.floor(box.clientWidth || 300)));
-            window.google.accounts.id.initialize({
-              client_id: cfg.google_client_id,
-              callback: handleGoogleCredential,
-            });
-            window.google.accounts.id.renderButton(box, {
-              theme: "filled_black",
-              size: "large",
-              width: btnWidth,
-              text: "continue_with",
-            });
+            clearInterval(gsiPollTimer);
+            gsiPollTimer = null;
+            renderBtn();
+          } else if (window.gsiScriptFailed) {
+            clearInterval(gsiPollTimer);
+            gsiPollTimer = null;
+            renderGoogleFallback("Google Sign-In could not load (blocked or offline). You can retry or use Demo Sandbox below.");
+          } else if (Date.now() - startedAt >= GSI_TIMEOUT_MS) {
+            clearInterval(gsiPollTimer);
+            gsiPollTimer = null;
+            renderGoogleFallback("Google Sign-In timed out. Check your connection or ad blocker, then retry.");
           }
         }, 100);
       } catch (_) {
-        box.innerHTML = `<div class="status-note">Could not load Google Sign-In config.</div>`;
+        renderGoogleFallback("Could not load Google Sign-In config.");
       }
     }
 

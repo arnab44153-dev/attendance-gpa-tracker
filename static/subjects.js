@@ -44,9 +44,9 @@ async function renderSubjectsView() {
           <div class="card-msg">${escapeHtml(s.message)}</div>
 
           <div class="card-actions">
-            <button class="btn btn-safe" onclick="quickLog(${s.id}, 'attended', 1)">+ Attended</button>
-            <button class="btn btn-danger" onclick="quickLog(${s.id}, 'missed', 1)">+ Missed</button>
-            <button class="btn btn-ghost" onclick="undoLog(${s.id})">Undo</button>
+            <button class="btn btn-safe" onclick="quickLog(${s.id}, 'attended', 1, getLocalIsoDate(), this)">+ Attended</button>
+            <button class="btn btn-danger" onclick="quickLog(${s.id}, 'missed', 1, getLocalIsoDate(), this)">+ Missed</button>
+            <button class="btn btn-ghost" onclick="undoLog(${s.id}, getLocalIsoDate(), this)">Undo</button>
           </div>
 
           <div class="card-footer-links">
@@ -105,8 +105,16 @@ async function openHistoryModal(subjectId) {
       `
     );
 
+    let submittingPastLog = false;
     document.getElementById("past-log-form").onsubmit = async (e) => {
       e.preventDefault();
+      if (submittingPastLog) return;
+      submittingPastLog = true;
+      const submitBtn = e.target.querySelector('button[type="submit"]');
+      if (submitBtn) {
+        submitBtn.disabled = true;
+        submitBtn.textContent = "Saving...";
+      }
       const fd = new FormData(e.target);
       try {
         await apiFetch("/attendance", {
@@ -123,6 +131,12 @@ async function openHistoryModal(subjectId) {
         await openHistoryModal(subjectId);
       } catch (err) {
         showToast(err.message);
+        if (submitBtn) {
+          submitBtn.disabled = false;
+          submitBtn.textContent = "+ Log";
+        }
+      } finally {
+        submittingPastLog = false;
       }
     };
   } catch (err) {

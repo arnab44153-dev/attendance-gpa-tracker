@@ -147,9 +147,19 @@ async function renderProfileView() {
       </div>
     `;
 
-    document.getElementById("btn-logout").onclick = async () => {
-      await apiFetch("/auth/logout", { method: "POST" });
-      window.location.href = "/login";
+    const logoutBtn = document.getElementById("btn-logout");
+    logoutBtn.onclick = async () => {
+      if (logoutBtn.disabled) return;
+      logoutBtn.disabled = true;
+      logoutBtn.textContent = "Signing Out...";
+      try {
+        await apiFetch("/auth/logout", { method: "POST" });
+        window.location.href = "/login";
+      } catch (err) {
+        showToast(err.message || "Could not sign out. Check your connection and try again.");
+        logoutBtn.disabled = false;
+        logoutBtn.textContent = "Sign Out";
+      }
     };
 
     document.getElementById("profile-form").onsubmit = async (e) => {

@@ -13,6 +13,28 @@ from services import list_subjects_with_stats
 router = APIRouter(prefix="/api", tags=["Export & Demo"])
 
 
+def _build_demo_attendance_logs(
+    uid: int, sid: int, today: date, attended: int, missed: int
+) -> list[tuple[int, int, str, str, int]]:
+    total = attended + missed
+    if total == 0:
+        return []
+
+    # Spread missed classes evenly across distinct past days so no date overlaps
+    missed_indices = (
+        {int((k + 0.5) * total / missed) for k in range(missed)}
+        if missed > 0
+        else set()
+    )
+
+    logs = []
+    for offset in range(total):
+        log_date = (today - timedelta(days=offset + 1)).isoformat()
+        status = "missed" if offset in missed_indices else "attended"
+        logs.append((uid, sid, log_date, status, 1))
+    return logs
+
+
 @router.get("/export/json")
 def export_json(user: dict = Depends(get_current_user)):
     uid = user["id"]
@@ -105,13 +127,7 @@ def load_demo_data(user: dict = Depends(get_current_user)):
             sid = cur.lastrowid
             subject_ids[name] = sid
 
-            logs = []
-            for i in range(attended):
-                d = (today - timedelta(days=i + 1)).isoformat()
-                logs.append((uid, sid, d, "attended", 1))
-            for i in range(missed):
-                d = (today - timedelta(days=i + 1)).isoformat()
-                logs.append((uid, sid, d, "missed", 1))
+            logs = _build_demo_attendance_logs(uid, sid, today, attended, missed)
             conn.executemany(
                 "INSERT INTO attendance_logs (user_id, subject_id, log_date, status, weight) VALUES (?, ?, ?, ?, ?)",
                 logs,

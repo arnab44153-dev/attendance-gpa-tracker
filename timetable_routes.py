@@ -1,4 +1,5 @@
-from datetime import date
+from datetime import date, datetime
+import re
 from typing import Optional
 
 from fastapi import APIRouter, Depends, HTTPException, Query
@@ -9,6 +10,9 @@ from db import get_connection
 from services import get_subject_with_stats
 
 router = APIRouter(prefix="/api", tags=["Timetable"])
+
+ISO_DATE_RE = re.compile(r"^\d{4}-\d{2}-\d{2}$")
+TIME_24H_RE = re.compile(r"^(?:[01]\d|2[0-3]):[0-5]\d$")
 
 DAY_NAMES = [
     "Monday",
@@ -21,10 +25,37 @@ DAY_NAMES = [
 ]
 
 
+def validate_iso_date(value: str, field_name: str = "date") -> str:
+    cleaned = value.strip()
+    if not ISO_DATE_RE.match(cleaned):
+        raise HTTPException(
+            status_code=400,
+            detail=f"Invalid {field_name}. Expected a valid YYYY-MM-DD date.",
+        )
+    try:
+        datetime.strptime(cleaned, "%Y-%m-%d")
+    except ValueError:
+        raise HTTPException(
+            status_code=400,
+            detail=f"Invalid {field_name}. Expected a valid YYYY-MM-DD date.",
+        )
+    return cleaned
+
+
+def validate_24h_time(value: str, field_name: str = "start_time") -> str:
+    cleaned = value.strip()
+    if not TIME_24H_RE.match(cleaned):
+        raise HTTPException(
+            status_code=400,
+            detail=f"Invalid {field_name}. Expected 24-hour HH:MM format (00:00 to 23:59).",
+        )
+    return cleaned
+
+
 class TimetableSlotCreate(BaseModel):
     subject_id: int
     day_of_week: int = Field(..., ge=0, le=6)
-    start_time: str = Field(..., min_length=4, max_length=10)
+    start_time: str = Field(..., min_length=1, max_length=10)
     class_weight: int = Field(default=1, ge=1, le=6)
 
 
@@ -51,7 +82,7 @@ def list_timetable(user: dict = Depends(get_current_user)):
 def create_timetable_slot(
     payload: TimetableSlotCreate, user: dict = Depends(get_current_user)
 ):
-    start_time = payload.start_time.strip()
+    start_time = validate_24h_time(payload.start_time, "start_time")
     with get_connection() as conn:
         subject = conn.execute(
             "SELECT id, name FROM subjects WHERE id = ? AND user_id = ?",
@@ -101,7 +132,11 @@ def get_today_classes(
 ):
     today = date.today()
     target_day = today.weekday() if day_of_week is None else day_of_week
-    today_iso = client_date or today.isoformat()
+    today_iso = (
+        validate_iso_date(client_date, "client_date")
+        if client_date is not None
+        else today.isoformat()
+    )
 
     with get_connection() as conn:
         slots = conn.execute(

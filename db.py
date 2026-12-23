@@ -1,3 +1,4 @@
+from contextlib import contextmanager
 import os
 from pathlib import Path
 import re
@@ -83,31 +84,32 @@ class _PgConnectionWrapper:
     def commit(self) -> None:
         self._conn.commit()
 
+    def rollback(self) -> None:
+        self._conn.rollback()
+
     def close(self) -> None:
         self._conn.close()
 
-    def __enter__(self):
-        return self
 
-    def __exit__(self, exc_type, exc_val, exc_tb):
-        if exc_type is None:
-            self._conn.commit()
-        else:
-            self._conn.rollback()
-        self._conn.close()
-
-
+@contextmanager
 def get_connection():
     if USE_POSTGRES:
         if not HAS_PSYCOPG:
             raise RuntimeError("psycopg is required when DATABASE_URL is set.")
-        conn = psycopg.connect(DATABASE_URL, row_factory=dict_row)
-        return _PgConnectionWrapper(conn)
+        conn = _PgConnectionWrapper(psycopg.connect(DATABASE_URL, row_factory=dict_row))
+    else:
+        conn = sqlite3.connect(DB_PATH)
+        conn.row_factory = sqlite3.Row
+        conn.execute("PRAGMA foreign_keys = ON;")
 
-    conn = sqlite3.connect(DB_PATH)
-    conn.row_factory = sqlite3.Row
-    conn.execute("PRAGMA foreign_keys = ON;")
-    return conn
+    try:
+        yield conn
+        conn.commit()
+    except Exception:
+        conn.rollback()
+        raise
+    finally:
+        conn.close()
 
 
 def seed_grade_scale_for_user(conn, user_id: int) -> None:
@@ -199,7 +201,6 @@ def init_db() -> None:
         with get_connection() as conn:
             for stmt in POSTGRES_STATEMENTS:
                 conn.execute(stmt)
-            conn.commit()
         return
 
     with get_connection() as conn:
@@ -273,7 +274,6 @@ def init_db() -> None:
             );
             """
         )
-        conn.commit()
 
 
 if __name__ == "__main__":

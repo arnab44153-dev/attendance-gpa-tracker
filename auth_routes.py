@@ -1,4 +1,5 @@
 import os
+import secrets
 from typing import Optional
 
 from dotenv import load_dotenv
@@ -12,7 +13,39 @@ from db import get_connection, seed_grade_scale_for_user
 
 load_dotenv()
 
-SESSION_SECRET = os.getenv("SESSION_SECRET", "pulsetrack-dev-secret-change-me")
+INSECURE_SECRET_PREFIXES = (
+    "pulsetrack-dev-secret",
+    "replace-with-",
+    "changeme",
+    "secret",
+)
+
+
+def _load_session_secret() -> str:
+    is_production = (
+        bool(os.getenv("RENDER", "").strip())
+        or os.getenv("ENVIRONMENT", "").strip().lower() in {"prod", "production"}
+    )
+    raw = os.getenv("SESSION_SECRET", "").strip()
+
+    low = raw.lower()
+    is_weak = (
+        len(raw) < 32
+        or any(low.startswith(prefix) or low == prefix for prefix in INSECURE_SECRET_PREFIXES)
+    )
+
+    if is_production:
+        if not raw or is_weak:
+            raise RuntimeError(
+                "Startup blocked: SESSION_SECRET must be set to a strong random value "
+                "(at least 32 characters, not a placeholder) in production."
+            )
+        return raw
+
+    return raw if raw else secrets.token_urlsafe(32)
+
+
+SESSION_SECRET = _load_session_secret()
 GOOGLE_CLIENT_ID = os.getenv("GOOGLE_CLIENT_ID", "").strip()
 COOKIE_NAME = "pulsetrack_session"
 SESSION_MAX_AGE = 60 * 60 * 24 * 14  # 14 days
@@ -85,7 +118,6 @@ def _upsert_google_user(google_sub: str, email: str, name: str, avatar_url: str 
             "SELECT * FROM users WHERE google_sub = ?", (google_sub,)
         ).fetchone()
 
-        # Safely upgrade an old local demo row with the same email if one exists
         if not existing:
             demo_row = conn.execute(
                 "SELECT * FROM users WHERE email = ? AND google_sub LIKE 'demo:%'",
@@ -118,22 +150,16 @@ def _upsert_google_user(google_sub: str, email: str, name: str, avatar_url: str 
     return dict(user)
 
 
-def _get_or_create_demo_sandbox() -> dict:
-    demo_sub = "demo:sandbox"
-    demo_email = "demo@pulsetrack.local"
+def _create_isolated_demo_user() -> dict:
+    demo_id = secrets.token_hex(8)
+    demo_sub = f"demo:{demo_id}"
+    demo_email = f"demo-{demo_id}@pulsetrack.local"
     with get_connection() as conn:
-        existing = conn.execute(
-            "SELECT * FROM users WHERE google_sub = ?", (demo_sub,)
-        ).fetchone()
-        if existing:
-            user_id = existing["id"]
-        else:
-            cur = conn.execute(
-                "INSERT INTO users (google_sub, email, name, avatar_url) VALUES (?, ?, ?, ?)",
-                (demo_sub, demo_email, "Demo Student", ""),
-            )
-            user_id = cur.lastrowid
-
+        cur = conn.execute(
+            "INSERT INTO users (google_sub, email, name, avatar_url) VALUES (?, ?, ?, ?)",
+            (demo_sub, demo_email, "Demo Student", ""),
+        )
+        user_id = cur.lastrowid
         seed_grade_scale_for_user(conn, user_id)
         conn.commit()
         user = conn.execute("SELECT * FROM users WHERE id = ?", (user_id,)).fetchone()
@@ -184,7 +210,7 @@ def login_with_google(
 
 @router.post("/auth/demo")
 def login_demo_student(request: Request, response: Response):
-    user = _get_or_create_demo_sandbox()
+    user = _create_isolated_demo_user()
     set_session_cookie(request, response, user["id"])
     return {"user": user}
 

@@ -2,13 +2,45 @@ const API = "/api";
 const DAY_SHORT = ["Mon", "Tue", "Wed", "Thu", "Fri", "Sat", "Sun"];
 const DAY_FULL = ["Monday", "Tuesday", "Wednesday", "Thursday", "Friday", "Saturday", "Sunday"];
 
-let selectedDay = (new Date().getDay() + 6) % 7; // 0=Mon ... 6=Sun
-let cachedSubjects = [];
-
-function getLocalIsoDate() {
-  const d = new Date();
+function formatLocalIsoDate(d) {
   const pad = (n) => String(n).padStart(2, "0");
   return `${d.getFullYear()}-${pad(d.getMonth() + 1)}-${pad(d.getDate())}`;
+}
+
+function getLocalIsoDate() {
+  return formatLocalIsoDate(new Date());
+}
+
+function getIsoDateForWeekday(dayIdx, baseDate = new Date()) {
+  const todayIdx = (baseDate.getDay() + 6) % 7; // 0=Mon ... 6=Sun
+  const diff = dayIdx - todayIdx;
+  const target = new Date(
+    baseDate.getFullYear(),
+    baseDate.getMonth(),
+    baseDate.getDate() + diff
+  );
+  return formatLocalIsoDate(target);
+}
+
+let selectedDay = (new Date().getDay() + 6) % 7; // 0=Mon ... 6=Sun
+let selectedDate = getIsoDateForWeekday(selectedDay);
+let cachedSubjects = [];
+const pendingAttendance = new Set();
+
+function setActionButtonsDisabled(triggerBtn, disabled, busyLabel = null) {
+  if (!triggerBtn) return;
+  const group = triggerBtn.closest(".card-actions");
+  const buttons = group ? Array.from(group.querySelectorAll("button")) : [triggerBtn];
+  buttons.forEach((btn) => {
+    btn.disabled = disabled;
+  });
+  if (disabled && busyLabel) {
+    triggerBtn.dataset.origLabel = triggerBtn.textContent;
+    triggerBtn.textContent = busyLabel;
+  } else if (!disabled && triggerBtn.dataset.origLabel) {
+    triggerBtn.textContent = triggerBtn.dataset.origLabel;
+    delete triggerBtn.dataset.origLabel;
+  }
 }
 
 async function apiFetch(path, options = {}) {
@@ -110,6 +142,7 @@ function renderDayStrip() {
   strip.querySelectorAll(".day-pill").forEach((btn) => {
     btn.addEventListener("click", () => {
       selectedDay = Number(btn.dataset.day);
+      selectedDate = getIsoDateForWeekday(selectedDay);
       loadTodayView();
     });
   });
@@ -118,10 +151,13 @@ function renderDayStrip() {
 async function loadTodayView() {
   renderDayStrip();
   try {
-    const data = await apiFetch(`/today?day_of_week=${selectedDay}&client_date=${getLocalIsoDate()}`);
+    const data = await apiFetch(
+      `/today?day_of_week=${selectedDay}&client_date=${encodeURIComponent(selectedDate)}`
+    );
+    const isToday = selectedDate === getLocalIsoDate();
     document.getElementById("today-heading").textContent = `${data.day_name}'s Classes`;
     document.getElementById("today-subtitle").textContent =
-      `${data.classes.length} scheduled • ${data.date}`;
+      `${data.classes.length} scheduled • ${data.date}${isToday ? " (Today)" : ""}`;
 
     const container = document.getElementById("today-list");
     if (data.classes.length === 0) {
@@ -163,9 +199,9 @@ async function loadTodayView() {
             <div class="card-msg">${escapeHtml(s.message)}</div>
 
             <div class="card-actions">
-              <button class="btn btn-safe" onclick="quickLog(${s.id}, 'attended', ${item.class_weight})">+ Attended</button>
-              <button class="btn btn-danger" onclick="quickLog(${s.id}, 'missed', ${item.class_weight})">+ Missed</button>
-              <button class="btn btn-ghost" onclick="undoLog(${s.id})">Undo</button>
+              <button class="btn btn-safe" onclick="quickLog(${s.id}, 'attended', ${item.class_weight}, '${selectedDate}', this)">+ Attended</button>
+              <button class="btn btn-danger" onclick="quickLog(${s.id}, 'missed', ${item.class_weight}, '${selectedDate}', this)">+ Missed</button>
+              <button class="btn btn-ghost" onclick="undoLog(${s.id}, '${selectedDate}', this)">Undo</button>
             </div>
           </div>
         `;
@@ -176,26 +212,49 @@ async function loadTodayView() {
   }
 }
 
-async function quickLog(subjectId, status, weight = 1) {
+async function quickLog(
+  subjectId,
+  status,
+  weight = 1,
+  logDate = getLocalIsoDate(),
+  triggerBtn = null
+) {
+  if (pendingAttendance.has(subjectId)) return;
+  pendingAttendance.add(subjectId);
+  setActionButtonsDisabled(triggerBtn, true, "Saving...");
   try {
     await apiFetch("/attendance", {
       method: "POST",
-      body: JSON.stringify({ subject_id: subjectId, status, weight, log_date: getLocalIsoDate() }),
+      body: JSON.stringify({ subject_id: subjectId, status, weight, log_date: logDate }),
     });
-    showToast(`Marked ${status} (${weight}x)`);
+    const dateNote = logDate !== getLocalIsoDate() ? ` for ${logDate}` : "";
+    showToast(`Marked ${status} (${weight}x)${dateNote}`);
     await refreshAll();
   } catch (err) {
     showToast(err.message);
+  } finally {
+    pendingAttendance.delete(subjectId);
+    setActionButtonsDisabled(triggerBtn, false);
   }
 }
 
-async function undoLog(subjectId) {
+async function undoLog(subjectId, logDate = getLocalIsoDate(), triggerBtn = null) {
+  if (pendingAttendance.has(subjectId)) return;
+  pendingAttendance.add(subjectId);
+  setActionButtonsDisabled(triggerBtn, true, "Undoing...");
   try {
-    await apiFetch(`/attendance/undo/${subjectId}`, { method: "DELETE" });
-    showToast("Last attendance entry undone");
+    await apiFetch(
+      `/attendance/undo/${subjectId}?log_date=${encodeURIComponent(logDate)}`,
+      { method: "DELETE" }
+    );
+    const dateNote = logDate !== getLocalIsoDate() ? ` for ${logDate}` : "";
+    showToast(`Attendance entry undone${dateNote}`);
     await refreshAll();
   } catch (err) {
     showToast(err.message);
+  } finally {
+    pendingAttendance.delete(subjectId);
+    setActionButtonsDisabled(triggerBtn, false);
   }
 }
 
@@ -264,6 +323,7 @@ function openAddTimetableModal() {
         }),
       });
       selectedDay = Number(fd.get("day_of_week"));
+      selectedDate = getIsoDateForWeekday(selectedDay);
       closeModal();
       showToast("Timetable slot added");
       await loadTodayView();

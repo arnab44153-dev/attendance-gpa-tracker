@@ -1,10 +1,9 @@
 from contextlib import asynccontextmanager
 from datetime import date
 from pathlib import Path
-import sqlite3
 from typing import Literal, Optional
 
-from fastapi import Depends, FastAPI, HTTPException, Request
+from fastapi import Depends, FastAPI, HTTPException, Query, Request
 from fastapi.middleware.cors import CORSMiddleware
 from fastapi.responses import FileResponse, RedirectResponse
 from fastapi.staticfiles import StaticFiles
@@ -15,7 +14,7 @@ from db import INTEGRITY_ERRORS, get_connection, init_db
 from extra_routes import router as extra_router
 from gpa_routes import router as gpa_router
 from services import get_subject_with_stats, list_subjects_with_stats
-from timetable_routes import router as timetable_router
+from timetable_routes import router as timetable_router, validate_iso_date
 
 
 @asynccontextmanager
@@ -140,7 +139,11 @@ def delete_subject(subject_id: int, user: dict = Depends(get_current_user)):
 
 @app.post("/api/attendance", status_code=201)
 def log_attendance(payload: AttendanceLogCreate, user: dict = Depends(get_current_user)):
-    log_date = payload.log_date or date.today().isoformat()
+    log_date = (
+        validate_iso_date(payload.log_date, "log_date")
+        if payload.log_date is not None
+        else date.today().isoformat()
+    )
     with get_connection() as conn:
         exists = conn.execute(
             "SELECT id FROM subjects WHERE id = ? AND user_id = ?",
@@ -163,7 +166,16 @@ def log_attendance(payload: AttendanceLogCreate, user: dict = Depends(get_curren
 
 
 @app.delete("/api/attendance/undo/{subject_id}")
-def undo_last_attendance(subject_id: int, user: dict = Depends(get_current_user)):
+def undo_last_attendance(
+    subject_id: int,
+    log_date: Optional[str] = None,
+    user: dict = Depends(get_current_user),
+):
+    target_date = (
+        validate_iso_date(log_date, "log_date")
+        if log_date is not None
+        else date.today().isoformat()
+    )
     with get_connection() as conn:
         exists = conn.execute(
             "SELECT id FROM subjects WHERE id = ? AND user_id = ?",
@@ -175,14 +187,17 @@ def undo_last_attendance(subject_id: int, user: dict = Depends(get_current_user)
         latest = conn.execute(
             """
             SELECT id FROM attendance_logs
-            WHERE subject_id = ? AND user_id = ?
+            WHERE subject_id = ? AND user_id = ? AND log_date = ?
             ORDER BY id DESC
             LIMIT 1
             """,
-            (subject_id, user["id"]),
+            (subject_id, user["id"], target_date),
         ).fetchone()
         if not latest:
-            raise HTTPException(status_code=404, detail="No attendance logs to undo.")
+            raise HTTPException(
+                status_code=404,
+                detail=f"No attendance logs to undo for {target_date}.",
+            )
 
         conn.execute(
             "DELETE FROM attendance_logs WHERE id = ? AND user_id = ?",
@@ -191,7 +206,11 @@ def undo_last_attendance(subject_id: int, user: dict = Depends(get_current_user)
         conn.commit()
         updated_subject = get_subject_with_stats(conn, user["id"], subject_id)
 
-    return {"undone_log_id": latest["id"], "subject": updated_subject}
+    return {
+        "undone_log_id": latest["id"],
+        "log_date": target_date,
+        "subject": updated_subject,
+    }
 
 
 @app.delete("/api/attendance/log/{log_id}")
@@ -209,7 +228,9 @@ def delete_specific_log(log_id: int, user: dict = Depends(get_current_user)):
 
 @app.get("/api/attendance/{subject_id}")
 def get_attendance_history(
-    subject_id: int, limit: int = 30, user: dict = Depends(get_current_user)
+    subject_id: int,
+    limit: int = Query(default=30, ge=1, le=200),
+    user: dict = Depends(get_current_user),
 ):
     with get_connection() as conn:
         rows = conn.execute(
