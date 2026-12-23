@@ -204,6 +204,7 @@ async function renderProfileView() {
   } catch (err) {
     showToast(err.message);
   }
+  if (typeof renderHeatmapSection === "function") await renderHeatmapSection();
 }
 
 async function deletePastSemester(semId) {

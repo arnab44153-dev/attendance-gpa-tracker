@@ -33,6 +33,7 @@
       <button class="tab-btn" data-tab="subjects" role="tab">All Subjects</button>
       <button class="tab-btn" data-tab="gpa" role="tab">GPA &amp; Scale</button>
       <button class="tab-btn" data-tab="profile" role="tab">Profile</button>
+      <button class="tab-btn" data-tab="assignments">Assignments</button>
     </nav>
 
     <main class="content">
@@ -74,6 +75,16 @@
           <div class="empty-box">Ready for Step 12: What-If SGPA &amp; Custom Scale editor.</div>
         </div>
       </section>
+      <section id="tab-assignments" class="tab-panel">
+  <div class="section-head">
+    <div>
+      <h2>Assignments &amp; Deadlines</h2>
+      <p class="muted">Track submissions, status, and upcoming deadline alerts.</p>
+    </div>
+    <button class="btn btn-primary" id="btn-add-assignment">+ Add Assignment</button>
+  </div>
+  <div id="assignments-workspace"></div>
+</section>
       <section id="tab-profile" class="tab-panel">
   <div class="section-head">
     <div>
@@ -100,5 +111,7 @@
   <script src="/static/subjects.js"></script>
   <script src="/static/gpa.js"></script>
   <script src="/static/profile.js"></script>
+  <script src="/static/assignments.js"></script>
+  <script src="/static/heatmap.js"></script>
 </body>
 </html>
