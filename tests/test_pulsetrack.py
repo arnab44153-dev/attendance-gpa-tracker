@@ -23,21 +23,16 @@ class PulseTrackTestCase(unittest.TestCase):
         db.DB_PATH = self.test_db
         db.USE_POSTGRES = False
         db.init_db()
+        main.app.dependency_overrides.clear()
         self.client = TestClient(main.app)
 
     def tearDown(self):
+        main.app.dependency_overrides.clear()
         self.client.close()
         db.DB_PATH = self.orig_db_path
         db.USE_POSTGRES = self.orig_use_pg
         self.tmpdir.cleanup()
 
-    def _login_demo(self, client: TestClient | None = None) -> dict:
-        c = client or self.client
-        res = c.post("/api/auth/demo")
-        self.assertEqual(res.status_code, 200)
-        return res.json()["user"]
-
-    # --- Health & Auth (B01, B02) ---
 
     def test_health_check(self):
         res = self.client.get("/api/health")
@@ -66,30 +61,9 @@ class PulseTrackTestCase(unittest.TestCase):
         with patch.dict(os.environ, {"RENDER": "true", "SESSION_SECRET": strong}, clear=False):
             self.assertEqual(auth_routes._load_session_secret(), strong)
 
-    def test_b02_demo_sessions_are_isolated(self):
-        client_a = TestClient(main.app)
-        client_b = TestClient(main.app)
-        try:
-            user_a = self._login_demo(client_a)
-            user_b = self._login_demo(client_b)
-            self.assertNotEqual(user_a["id"], user_b["id"])
-
-            res = client_a.post("/api/subjects", json={"name": "Session A Only", "credits": 4.0})
-            self.assertEqual(res.status_code, 201)
-
-            # Session B cannot see Session A's subject
-            self.assertEqual(client_b.get("/api/subjects").json(), [])
-
-            # Loading demo data in Session B does not wipe Session A
-            self.assertEqual(client_b.post("/api/demo/load").status_code, 200)
-            names_a = [s["name"] for s in client_a.get("/api/subjects").json()]
-            self.assertEqual(names_a, ["Session A Only"])
-        finally:
-            client_a.close()
-            client_b.close()
 
     def test_logout_clears_session(self):
-        self._login_demo()
+        self._act_as(self._create_test_user())
         self.assertEqual(self.client.get("/api/auth/me").status_code, 200)
         res = self.client.post("/api/auth/logout")
         self.assertEqual(res.status_code, 200)
@@ -120,7 +94,7 @@ class PulseTrackTestCase(unittest.TestCase):
     # --- Subjects, Attendance & Undo (B08, B07, B09) ---
 
     def test_subject_crud_and_duplicate_conflict(self):
-        self._login_demo()
+        self._act_as(self._create_test_user())
         res = self.client.post("/api/subjects", json={"name": "Compiler Design", "credits": 4.0, "target_pct": 80.0})
         self.assertEqual(res.status_code, 201)
         sid = res.json()["id"]
@@ -137,7 +111,7 @@ class PulseTrackTestCase(unittest.TestCase):
         self.assertEqual(self.client.get("/api/subjects").json(), [])
 
     def test_b08_undo_scoped_to_date(self):
-        self._login_demo()
+        self._act_as(self._create_test_user())
         sid = self.client.post("/api/subjects", json={"name": "Operating Systems"}).json()["id"]
 
         self.assertEqual(
@@ -162,7 +136,7 @@ class PulseTrackTestCase(unittest.TestCase):
         self.assertEqual([h["log_date"] for h in history2], ["2026-12-20"])
 
     def test_b07_invalid_date_and_time_rejected(self):
-        self._login_demo()
+        self._act_as(self._create_test_user())
         sid = self.client.post("/api/subjects", json={"name": "Networks"}).json()["id"]
 
         for bad_date in ("2026-02-30", "2026-1-5", "not-a-date"):
@@ -179,7 +153,7 @@ class PulseTrackTestCase(unittest.TestCase):
             self.assertEqual(r3.status_code, 400, f"Expected 400 for start_time={bad_time}")
 
     def test_b09_attendance_history_limit_bounds(self):
-        self._login_demo()
+        self._act_as(self._create_test_user())
         sid = self.client.post("/api/subjects", json={"name": "DBMS"}).json()["id"]
 
         self.assertEqual(self.client.get(f"/api/attendance/{sid}").status_code, 200)
@@ -195,7 +169,7 @@ class PulseTrackTestCase(unittest.TestCase):
     # --- Timetable & Today's Classes ---
 
     def test_timetable_and_today_view(self):
-        self._login_demo()
+        self._act_as(self._create_test_user())
         sid = self.client.post("/api/subjects", json={"name": "Algorithms"}).json()["id"]
         slot = self.client.post(
             "/api/timetable",
@@ -212,7 +186,7 @@ class PulseTrackTestCase(unittest.TestCase):
     # --- GPA & Custom Grade Scale ---
 
     def test_gpa_what_if_and_custom_scale(self):
-        self._login_demo()
+        self._act_as(self._create_test_user())
         s1 = self.client.post("/api/subjects", json={"name": "Math", "credits": 4.0, "expected_grade": "O"}).json()["id"]
         s2 = self.client.post("/api/subjects", json={"name": "Physics", "credits": 4.0, "expected_grade": "A"}).json()["id"]
 
@@ -232,20 +206,127 @@ class PulseTrackTestCase(unittest.TestCase):
 
     # --- Demo Data (B03) & Exports ---
 
-    def test_b03_demo_attendance_dates_non_overlapping_and_exports(self):
-        self._login_demo()
-        res = self.client.post("/api/demo/load")
+
+    def test_assignment_crud_and_deadline_alerts(self):
+        self._act_as(self._create_test_user())
+        sid = self.client.post("/api/subjects", json={"name": "Data Structures"}).json()["id"]
+        today = date.today()
+        due_date = (today + timedelta(days=2)).isoformat()
+
+        created = self.client.post(
+            "/api/assignments",
+            json={
+                "title": "Trees worksheet",
+                "subject_id": sid,
+                "due_date": due_date,
+                "notes": "Complete questions 1-5",
+            },
+        )
+        self.assertEqual(created.status_code, 201)
+        assignment_id = created.json()["id"]
+
+        listing = self.client.get(f"/api/assignments?client_date={today.isoformat()}").json()
+        self.assertEqual(listing["alerts"]["pending"], 1)
+        self.assertEqual(listing["alerts"]["due_soon"], 1)
+
+        completed = self.client.put(
+            f"/api/assignments/{assignment_id}",
+            json={"status": "completed", "completed_at": today.isoformat()},
+        )
+        self.assertEqual(completed.status_code, 200)
+        self.assertEqual(completed.json()["status"], "completed")
+        self.assertEqual(completed.json()["urgency"], "completed")
+
+        pending = self.client.put(
+            f"/api/assignments/{assignment_id}",
+            json={"status": "pending"},
+        )
+        self.assertEqual(pending.status_code, 200)
+        self.assertIsNone(pending.json()["completed_at"])
+
+        deleted = self.client.delete(f"/api/assignments/{assignment_id}")
+        self.assertEqual(deleted.status_code, 200)
+        self.assertEqual(self.client.delete(f"/api/assignments/{assignment_id}").status_code, 404)
+
+    def test_heatmap_counts_attendance_and_completed_assignments(self):
+        self._act_as(self._create_test_user())
+        sid = self.client.post("/api/subjects", json={"name": "Database Systems"}).json()["id"]
+        today = date.today()
+        yesterday = (today - timedelta(days=1)).isoformat()
+        today_iso = today.isoformat()
+
+        attendance = self.client.post(
+            "/api/attendance",
+            json={
+                "subject_id": sid,
+                "status": "attended",
+                "log_date": yesterday,
+                "weight": 2,
+            },
+        )
+        self.assertEqual(attendance.status_code, 201)
+
+        assignment = self.client.post(
+            "/api/assignments",
+            json={"title": "SQL practice", "due_date": today_iso},
+        )
+        self.assertEqual(assignment.status_code, 201)
+        completed = self.client.put(
+            f"/api/assignments/{assignment.json()['id']}",
+            json={"status": "completed", "completed_at": today_iso},
+        )
+        self.assertEqual(completed.status_code, 200)
+
+        response = self.client.get(
+            f"/api/activity/heatmap?days=14&client_date={today_iso}"
+        )
+        self.assertEqual(response.status_code, 200)
+        payload = response.json()
+        by_date = {item["date"]: item for item in payload["days"]}
+        self.assertEqual(by_date[yesterday]["attended"], 2)
+        self.assertEqual(by_date[today_iso]["assignments_done"], 1)
+        self.assertEqual(payload["summary"]["active_days"], 2)
+        self.assertEqual(payload["summary"]["current_streak"], 2)
+
+
+    # Demo removal and per-user isolation checks
+
+    def test_demo_endpoints_removed(self):
+        # Unauthenticated demo login endpoint must not exist
+        self.assertEqual(self.client.post("/api/auth/demo").status_code, 404)
+
+        # Authenticated demo data loader endpoint must not exist
+        user = self._create_test_user()
+        self._act_as(user)
+        self.assertEqual(self.client.post("/api/demo/load").status_code, 404)
+
+    def test_login_page_has_no_demo_controls(self):
+        res = self.client.get("/login")
         self.assertEqual(res.status_code, 200)
+        self.assertNotIn("btn-demo-sandbox", res.text)
+        self.assertNotIn("/api/auth/demo", res.text)
 
-        subjects = self.client.get("/api/subjects").json()
-        self.assertEqual(len(subjects), 5)
-        for s in subjects:
-            logs = self.client.get(f"/api/attendance/{s['id']}?limit=100").json()
-            dates = [row["log_date"] for row in logs]
-            self.assertEqual(len(dates), len(set(dates)), f"Duplicate demo dates found for {s['name']}")
+    def test_users_cannot_access_other_users_data(self):
+        user_a = self._create_test_user("google:user-a", "a@example.com", "Student A")
+        user_b = self._create_test_user("google:user-b", "b@example.com", "Student B")
+        self.assertNotEqual(user_a["id"], user_b["id"])
 
-        self.assertEqual(self.client.get("/api/export/json").status_code, 200)
-        self.assertEqual(self.client.get("/api/export/csv").status_code, 200)
+        self._act_as(user_a)
+        res = self.client.post("/api/subjects", json={"name": "User A Only", "credits": 4.0})
+        self.assertEqual(res.status_code, 201)
+        subj_id = res.json()["id"]
+
+        asg_res = self.client.post(
+            "/api/assignments",
+            json={"title": "User A Homework", "due_date": "2026-12-30", "subject_id": subj_id},
+        )
+        self.assertEqual(asg_res.status_code, 201)
+
+        # Switch to User B — must not see User A's subject or assignment
+        self._act_as(user_b)
+        self.assertEqual(self.client.get("/api/subjects").json(), [])
+        self.assertEqual(self.client.get("/api/assignments").json()["assignments"], [])
+        self.assertEqual(self.client.delete(f"/api/subjects/{subj_id}").status_code, 404)
 
 
     # --- Assignments & Academic Activity Heatmap ---

@@ -58,12 +58,6 @@
       width: 100%;
       text-align: center;
     }
-    .demo-note {
-      font-size: 11px;
-      color: var(--muted);
-      text-align: center;
-      margin-top: 8px;
-    }
     .error-msg {
       color: var(--danger);
       font-size: 13px;
@@ -83,12 +77,6 @@
         <div class="status-note">Loading Google Sign-In...</div>
       </div>
 
-      <div class="divider">OR EXPLORE FIRST</div>
-
-      <button type="button" id="btn-demo-sandbox" class="btn btn-secondary" style="width:100%;padding:10px;">
-        Try Demo Sandbox (No Sign-Up) →
-      </button>
-      <p class="demo-note">Private sandbox session for testing — use Google Sign-In to keep your data across devices.</p>
       <div id="login-error" class="error-msg hidden"></div>
     </div>
   </div>
@@ -194,14 +182,13 @@
             clearInterval(gsiPollTimer);
             gsiPollTimer = null;
             renderBtn();
-          } else if (window.gsiScriptFailed) {
+          } else if (window.gsiScriptFailed || Date.now() - startedAt >= GSI_TIMEOUT_MS) {
             clearInterval(gsiPollTimer);
             gsiPollTimer = null;
-            renderGoogleFallback("Google Sign-In could not load (blocked or offline). You can retry or use Demo Sandbox below.");
-          } else if (Date.now() - startedAt >= GSI_TIMEOUT_MS) {
-            clearInterval(gsiPollTimer);
-            gsiPollTimer = null;
-            renderGoogleFallback("Google Sign-In timed out. Check your connection or ad blocker, then retry.");
+            const message = window.gsiScriptFailed
+              ? "Google Sign-In could not load (blocked or offline). Please check your connection and retry."
+              : "Google Sign-In timed out. Check your connection or ad blocker, then retry.";
+            renderGoogleFallback(message);
           }
         }, 100);
       } catch (_) {
@@ -209,17 +196,6 @@
       }
     }
 
-    document.getElementById("btn-demo-sandbox").addEventListener("click", async () => {
-      errBox.classList.add("hidden");
-      try {
-        const res = await fetch("/api/auth/demo", { method: "POST" });
-        const data = await res.json();
-        if (!res.ok) throw new Error(data.detail || "Demo login failed");
-        window.location.href = "/dashboard";
-      } catch (err) {
-        showError(err.message);
-      }
-    });
 
     initGoogleButton();
   </script>
