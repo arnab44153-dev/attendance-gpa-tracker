@@ -3,88 +3,147 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>Sign In // PulseTrack</title>
+  <title>Sign In — PulseTrack</title>
+  <link rel="stylesheet" href="/static/fonts.css" />
   <link rel="stylesheet" href="/static/styles.css" />
+  <script src="/static/theme.js"></script>
   <script id="gsi-script" src="https://accounts.google.com/gsi/client" async defer onerror="window.gsiScriptFailed = true"></script>
-  <style>
-    .login-wrap {
-      min-height: 100vh;
-      display: flex;
-      align-items: center;
-      justify-content: center;
-      padding: 16px;
-    }
-    .login-card {
-      width: 100%;
-      max-width: 420px;
-      background: var(--surface);
-      border: 1px solid var(--border);
-      padding: 26px;
-    }
-    .login-sub {
-      color: var(--muted);
-      font-size: 13px;
-      margin: 6px 0 22px;
-    }
-    .google-box {
-      display: flex;
-      flex-direction: column;
-      align-items: center;
-      justify-content: center;
-      min-height: 46px;
-      width: 100%;
-      overflow: hidden;
-    }
-    .divider {
-      display: flex;
-      align-items: center;
-      gap: 10px;
-      color: var(--muted);
-      font-family: var(--mono);
-      font-size: 11px;
-      margin: 18px 0;
-    }
-    .divider::before, .divider::after {
-      content: "";
-      flex: 1;
-      height: 1px;
-      background: var(--border);
-    }
-    .status-note {
-      font-size: 12px;
-      color: var(--muted);
-      border: 1px dashed var(--border);
-      padding: 10px 12px;
-      width: 100%;
-      text-align: center;
-    }
-    .error-msg {
-      color: var(--danger);
-      font-size: 13px;
-      margin-top: 12px;
-      text-align: center;
-    }
-  </style>
 </head>
-<body>
-  <div class="login-wrap">
-    <div class="login-card">
-      <span class="brand-tag">SYS // v2.1 STUDENT PORTAL</span>
-      <h1 style="font-size:28px;margin-top:4px;">PulseTrack</h1>
-      <p class="login-sub">Sign in with your Google account to access your private attendance tracker, timetable, and SGPA planner.</p>
+<body class="login-page">
+  <header class="login-topbar">
+    <div class="brand-btn" style="cursor:default;">
+      <span class="brand-mark" aria-hidden="true">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+          <polyline points="2 12 6.5 12 9.5 4.5 14 19.5 17 12 22 12"></polyline>
+        </svg>
+      </span>
+      <span class="brand-title">PulseTrack</span>
+      <span class="version-pill">v3.1</span>
+    </div>
+    <button type="button" class="theme-toggle-btn" id="login-theme-toggle" data-theme-toggle aria-label="Switch to light mode" title="Switch to light mode">
+      <svg class="svg-icon icon-sun hidden" viewBox="0 0 24 24" aria-hidden="true">
+        <circle cx="12" cy="12" r="4"></circle>
+        <path d="M12 2v2M12 20v2M4.93 4.93l1.41 1.41M17.66 17.66l1.41 1.41M2 12h2M20 12h2M4.93 19.07l1.41-1.41M17.66 6.34l1.41-1.41"></path>
+      </svg>
+      <svg class="svg-icon icon-moon" viewBox="0 0 24 24" aria-hidden="true">
+        <path d="M21 12.79A9 9 0 1 1 11.21 3 7 7 0 0 0 21 12.79z"></path>
+      </svg>
+    </button>
+  </header>
+
+  <main class="login-main">
+    <section class="login-showcase" aria-label="About PulseTrack">
+      <span class="login-eyebrow">
+        <span class="login-eyebrow-dot" aria-hidden="true"></span>
+        STUDENT ACADEMIC WORKSPACE
+      </span>
+      <h1 class="login-hero-title">
+        Stay ahead of every class, deadline, and <span class="login-hero-accent">semester target</span>.
+      </h1>
+      <p class="login-hero-sub">
+        PulseTrack brings your attendance buffers, daily timetable, assignment checklists, consistency streaks, and SGPA planner into one calm, distraction-free dashboard.
+      </p>
+
+      <div class="login-wave-box">
+        <svg viewBox="0 0 560 72" width="100%" height="72" role="img" aria-label="PulseTrack waveform motif">
+          <line x1="0" y1="36" x2="560" y2="36" stroke="var(--border)" stroke-width="1" stroke-dasharray="4 6"></line>
+          <polyline
+            fill="none"
+            stroke="var(--primary)"
+            stroke-width="2"
+            stroke-linecap="round"
+            stroke-linejoin="round"
+            points="0,36 72,36 92,36 106,18 122,54 138,10 154,60 168,36 220,36 250,36 264,24 278,48 294,20 308,52 322,36 392,36 418,36 432,14 446,56 462,28 476,36 560,36"
+          ></polyline>
+          <circle cx="138" cy="10" r="3.5" fill="var(--safe)"></circle>
+          <circle cx="294" cy="20" r="3.5" fill="var(--primary)"></circle>
+          <circle cx="432" cy="14" r="3.5" fill="var(--info)"></circle>
+        </svg>
+
+        <div class="login-feature-grid">
+          <div class="login-feature-item">
+            <div class="login-feature-title">
+              <svg class="svg-icon" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="9"></circle><path d="M9 12l2 2 4-4"></path></svg>
+              <span>Attendance Buffer</span>
+            </div>
+            <p class="login-feature-desc">Know exactly how many classes you can miss or must attend to hit your target.</p>
+          </div>
+          <div class="login-feature-item">
+            <div class="login-feature-title">
+              <svg class="svg-icon" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="9"></circle><polyline points="12 7 12 12 15.5 14"></polyline></svg>
+              <span>Smart Timetable</span>
+            </div>
+            <p class="login-feature-desc">Day and weekly schedule with live reminders, free periods, and holiday markers.</p>
+          </div>
+          <div class="login-feature-item">
+            <div class="login-feature-title">
+              <svg class="svg-icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M9 11l3 3L22 4"></path><path d="M21 12v7a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h11"></path></svg>
+              <span>Assignments &amp; Tasks</span>
+            </div>
+            <p class="login-feature-desc">Priority tags, weightage, sub-task checklists, and deadline urgency alerts.</p>
+          </div>
+          <div class="login-feature-item">
+            <div class="login-feature-title">
+              <svg class="svg-icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3l9 4.5-9 4.5-9-4.5L12 3z"></path><path d="M6 10.5v5c0 1.8 2.7 3.5 6 3.5s6-1.7 6-3.5v-5"></path></svg>
+              <span>SGPA &amp; What-If</span>
+            </div>
+            <p class="login-feature-desc">Custom grading scale, live grade simulation, and cumulative CGPA tracking.</p>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <section class="login-card" aria-label="Sign in">
+      <div class="login-card-brand">
+        <span class="brand-mark" style="width:40px;height:40px;border-radius:12px;" aria-hidden="true">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" style="width:20px;height:20px;">
+            <polyline points="2 12 6.5 12 9.5 4.5 14 19.5 17 12 22 12"></polyline>
+          </svg>
+        </span>
+        <div>
+          <div class="login-card-title">PulseTrack</div>
+          <span class="mono muted" style="font-size:11px;">Student Portal &middot; v3.1</span>
+        </div>
+      </div>
+
+      <div>
+        <h2 class="login-card-heading">Sign in to your account</h2>
+        <p class="login-card-sub">Use your Google account to access your personal attendance logs, timetable, assignments, and GPA planner.</p>
+      </div>
 
       <div id="google-section" class="google-box">
         <div class="status-note">Loading Google Sign-In...</div>
       </div>
 
-      <div id="login-error" class="error-msg hidden"></div>
-    </div>
-  </div>
+      <div id="login-error" class="error-msg hidden" role="alert"></div>
 
+      <div class="login-security-note">
+        <svg class="svg-icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"></path></svg>
+        <span>Authenticated exclusively through Google Identity Services with signed HTTP-only session cookies. Your data is isolated to your account.</span>
+      </div>
+    </section>
+  </main>
+
+  <footer class="site-footer" role="contentinfo">
+    <div class="footer-bottom" style="border-top:none;padding-top:16px;">
+      <span>&copy; 2026 PulseTrack &middot; Version 3.1</span>
+      <div style="display:flex;gap:16px;flex-wrap:wrap;align-items:center;">
+        <button type="button" class="footer-link" style="font-size:12px;" data-legal="about">About</button>
+        <button type="button" class="footer-link" style="font-size:12px;" data-legal="terms">Terms</button>
+        <button type="button" class="footer-link" style="font-size:12px;" data-legal="privacy">Privacy</button>
+        <a class="footer-link" style="font-size:12px;" href="https://github.com/arnab44153-dev/attendance-gpa-tracker" target="_blank" rel="noopener noreferrer">GitHub</a>
+      </div>
+    </div>
+  </footer>
+
+  <div id="modal-root" class="modal-backdrop hidden" role="dialog" aria-modal="true"></div>
+
+  <script src="/static/legal.js"></script>
   <script>
     const errBox = document.getElementById("login-error");
     const GSI_TIMEOUT_MS = 8000;
     let gsiPollTimer = null;
+    let currentCfg = null;
 
     function showError(msg) {
       errBox.textContent = msg;
@@ -96,7 +155,7 @@
       box.innerHTML = `
         <div class="status-note">
           <div>${message}</div>
-          <button type="button" id="btn-retry-google" class="btn btn-ghost" style="margin-top:8px;">
+          <button type="button" id="btn-retry-google" class="btn btn-secondary btn-sm" style="margin-top:10px;">
             Retry Google Sign-In
           </button>
         </div>
@@ -139,6 +198,25 @@
       }
     }
 
+    function renderGsiButton(cfg) {
+      const box = document.getElementById("google-section");
+      if (!window.google || !window.google.accounts || !window.google.accounts.id || !cfg) return;
+      box.innerHTML = "";
+      const isLight = (window.PulseTrackTheme && window.PulseTrackTheme.get() === "light");
+      const btnWidth = Math.min(340, Math.max(240, Math.floor((box.clientWidth || 320) - 8)));
+      window.google.accounts.id.initialize({
+        client_id: cfg.google_client_id,
+        callback: handleGoogleCredential,
+      });
+      window.google.accounts.id.renderButton(box, {
+        theme: isLight ? "outline" : "filled_black",
+        size: "large",
+        shape: "rectangular",
+        width: btnWidth,
+        text: "continue_with",
+      });
+    }
+
     async function initGoogleButton() {
       const box = document.getElementById("google-section");
       if (gsiPollTimer) {
@@ -150,6 +228,7 @@
         const res = await fetch("/api/auth/config");
         if (!res.ok) throw new Error("Config request failed");
         const cfg = await res.json();
+        currentCfg = cfg;
 
         if (!cfg.google_enabled) {
           box.innerHTML = `<div class="status-note">Add <code>GOOGLE_CLIENT_ID</code> in environment settings to enable Google Sign-In.</div>`;
@@ -157,23 +236,8 @@
         }
 
         const startedAt = Date.now();
-        const renderBtn = () => {
-          box.innerHTML = "";
-          const btnWidth = Math.min(340, Math.max(240, Math.floor(box.clientWidth || 300)));
-          window.google.accounts.id.initialize({
-            client_id: cfg.google_client_id,
-            callback: handleGoogleCredential,
-          });
-          window.google.accounts.id.renderButton(box, {
-            theme: "filled_black",
-            size: "large",
-            width: btnWidth,
-            text: "continue_with",
-          });
-        };
-
         if (window.google && window.google.accounts && window.google.accounts.id) {
-          renderBtn();
+          renderGsiButton(cfg);
           return;
         }
 
@@ -181,7 +245,7 @@
           if (window.google && window.google.accounts && window.google.accounts.id) {
             clearInterval(gsiPollTimer);
             gsiPollTimer = null;
-            renderBtn();
+            renderGsiButton(cfg);
           } else if (window.gsiScriptFailed || Date.now() - startedAt >= GSI_TIMEOUT_MS) {
             clearInterval(gsiPollTimer);
             gsiPollTimer = null;
@@ -196,6 +260,11 @@
       }
     }
 
+    window.addEventListener("pulsetrack:themechange", () => {
+      if (currentCfg && currentCfg.google_enabled) {
+        renderGsiButton(currentCfg);
+      }
+    });
 
     initGoogleButton();
   </script>

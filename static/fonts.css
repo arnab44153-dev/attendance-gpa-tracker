@@ -1,0 +1,33 @@
+/*
+  PulseTrack v3.1 — Typography System
+  - Brand/logo font (Unibody 8 Regular) is locally bundled from unibody-8-regular.zip.
+  - Supporting families are from the supplied PulseTrack_v3_Font_Setup_Pack.zip.
+*/
+
+@import url('https://fonts.googleapis.com/css2?family=Exo+2:wght@400;500;600;700&family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@400;500;600&family=Orbitron:wght@500;600;700&family=Rajdhani:wght@400;500;600;700&family=Share+Tech+Mono&family=Space+Grotesk:wght@400;500;600;700&display=swap');
+
+@font-face {
+  font-family: 'Unibody 8 Regular';
+  src: url('/static/fonts/Unibody8Regular.ttf') format('truetype');
+  font-weight: 400;
+  font-style: normal;
+  font-display: swap;
+}
+
+:root {
+  --font-brand: 'Unibody 8 Regular', 'Space Grotesk', sans-serif;
+  --font-heading: 'Exo 2', 'Space Grotesk', sans-serif;
+  --font-body: 'Rajdhani', 'Inter', sans-serif;
+  --font-technical: 'Share Tech Mono', 'JetBrains Mono', monospace;
+  --font-numbers: 'Orbitron', 'Space Grotesk', sans-serif;
+  --font-ui: 'Exo 2', 'Inter', sans-serif;
+
+  /* Alternatives bundled in supplied font pack */
+  --font-space-grotesk: 'Space Grotesk', sans-serif;
+  --font-jetbrains-mono: 'JetBrains Mono', monospace;
+  --font-inter: 'Inter', sans-serif;
+
+  /* Legacy alias for existing components */
+  --mono: var(--font-technical);
+  --sans: var(--font-body);
+}

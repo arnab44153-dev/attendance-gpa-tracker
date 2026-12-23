@@ -1,3 +1,9 @@
+/*
+  PulseTrack v3.1 — 90-Day Academic Consistency Heatmap
+  Renders directly inside Today's bento dashboard (#academic-heatmap-section)
+  and updates the Daily Summary streak tile (#sum-day-streak).
+  All values come strictly from /api/activity/heatmap.
+*/
 function _heatmapLocalIsoDate() {
   if (typeof getLocalIsoDate === "function") {
     return getLocalIsoDate();
@@ -34,27 +40,14 @@ function _buildHeatmapTooltip(day) {
     );
   }
   if (parts.length === 0) {
-    return `${label} — No study activity logged`;
+    return `${label} — No logged activity`;
   }
   return `${label} — ${parts.join(", ")}`;
 }
 
 async function renderHeatmapSection() {
-  const statsEl = document.querySelector(".profile-stats");
-  const profileView = document.getElementById("view-profile");
-  if (!statsEl && !profileView) return;
-
-  let container = document.getElementById("academic-heatmap-section");
-  if (!container) {
-    container = document.createElement("section");
-    container.id = "academic-heatmap-section";
-    container.className = "heatmap-card";
-    if (statsEl && statsEl.parentNode) {
-      statsEl.insertAdjacentElement("afterend", container);
-    } else if (profileView) {
-      profileView.appendChild(container);
-    }
-  }
+  const container = document.getElementById("academic-heatmap-section");
+  if (!container) return;
 
   const todayIso = _heatmapLocalIsoDate();
 
@@ -67,7 +60,7 @@ async function renderHeatmapSection() {
     container.innerHTML = `
       <div class="heatmap-header">
         <div>
-          <h3 class="heatmap-title">ACADEMIC CONSISTENCY HEATMAP</h3>
+          <h2 class="heatmap-title">90-Day Academic Consistency</h2>
           <p class="heatmap-subtitle">Could not load activity data right now.</p>
         </div>
       </div>
@@ -77,6 +70,18 @@ async function renderHeatmapSection() {
 
   const days = data.days || [];
   const summary = data.summary || {};
+
+  // Sync Daily Summary streak tile on Today dashboard
+  const streakNumEl = document.getElementById("sum-day-streak");
+  const streakHintEl = document.getElementById("sum-streak-hint");
+  if (streakNumEl) {
+    streakNumEl.textContent = String(summary.current_streak ?? 0);
+  }
+  if (streakHintEl) {
+    const best = summary.longest_streak ?? 0;
+    streakHintEl.textContent = best > 0 ? `Best run: ${best}d` : "Log a class or task";
+  }
+
   const leadingSpacers = days.length > 0 ? days[0].weekday : 0;
 
   let cellsHtml = "";
@@ -117,7 +122,10 @@ async function renderHeatmapSection() {
 
   const totalCols = Math.ceil((leadingSpacers + days.length) / 7);
   const monthByCol = {};
-  monthLabels.forEach((m) => {
+  monthLabels.forEach((m, i) => {
+    const next = monthLabels[i + 1];
+    // Prevent month labels from colliding when the leading month has fewer than 2 columns
+    if (next && next.col - m.col < 2) return;
     monthByCol[m.col] = m.label;
   });
 
@@ -129,25 +137,21 @@ async function renderHeatmapSection() {
   container.innerHTML = `
     <div class="heatmap-header">
       <div>
-        <h3 class="heatmap-title">ACADEMIC CONSISTENCY HEATMAP</h3>
-        <p class="heatmap-subtitle">Last ${summary.total_days || 90} days · Attendance + completed assignments</p>
+        <h2 class="heatmap-title">90-Day Academic Consistency</h2>
+        <p class="heatmap-subtitle">Last ${summary.total_days || 90} days &middot; Attended classes and completed assignments</p>
       </div>
       <div class="heatmap-kpis">
         <div class="hm-kpi">
           <span class="hm-kpi-val">${summary.current_streak ?? 0}d</span>
-          <span class="hm-kpi-lbl">CURRENT STREAK</span>
-        </div>
-        <div class="hm-kpi">
-          <span class="hm-kpi-val">${summary.longest_streak ?? 0}d</span>
-          <span class="hm-kpi-lbl">BEST STREAK</span>
+          <span class="hm-kpi-lbl">Streak</span>
         </div>
         <div class="hm-kpi">
           <span class="hm-kpi-val">${summary.active_days ?? 0}/${summary.total_days ?? 90}</span>
-          <span class="hm-kpi-lbl">ACTIVE DAYS (${summary.consistency_pct ?? 0}%)</span>
+          <span class="hm-kpi-lbl">Active (${summary.consistency_pct ?? 0}%)</span>
         </div>
         <div class="hm-kpi">
-          <span class="hm-kpi-val">${summary.total_attended ?? 0} · ${summary.total_assignments_done ?? 0}</span>
-          <span class="hm-kpi-lbl">CLASSES · TASKS</span>
+          <span class="hm-kpi-val">${summary.total_attended ?? 0} &middot; ${summary.total_assignments_done ?? 0}</span>
+          <span class="hm-kpi-lbl">Classes &middot; Tasks</span>
         </div>
       </div>
     </div>
@@ -175,14 +179,14 @@ async function renderHeatmapSection() {
     </div>
 
     <div class="heatmap-footer">
-      <span class="heatmap-detail" id="heatmap-detail">Hover or tap any square to inspect daily study activity.</span>
+      <span class="heatmap-detail" id="heatmap-detail">Hover, focus, or tap any square to inspect activity.</span>
       <div class="heatmap-legend" aria-label="Activity intensity legend">
         <span>Less</span>
-        <span class="hm-cell level-0"></span>
-        <span class="hm-cell level-1"></span>
-        <span class="hm-cell level-2"></span>
-        <span class="hm-cell level-3"></span>
-        <span class="hm-cell level-4"></span>
+        <span class="hm-cell level-0" aria-hidden="true"></span>
+        <span class="hm-cell level-1" aria-hidden="true"></span>
+        <span class="hm-cell level-2" aria-hidden="true"></span>
+        <span class="hm-cell level-3" aria-hidden="true"></span>
+        <span class="hm-cell level-4" aria-hidden="true"></span>
         <span>More</span>
       </div>
     </div>

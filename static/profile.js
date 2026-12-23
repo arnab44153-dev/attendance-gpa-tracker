@@ -1,3 +1,7 @@
+/*
+  PulseTrack v3.1 — Student Profile & Data Export
+  Keeps top-right header strictly short first name + avatar via updateUserIdentityChrome.
+*/
 async function renderProfileView() {
   const container = document.getElementById("profile-workspace");
   if (!container) return;
@@ -10,14 +14,14 @@ async function renderProfileView() {
     ]);
 
     const u = me.user;
-    const hdrUser = document.getElementById("hdr-user-name");
-    if (hdrUser) hdrUser.textContent = u.name;
+    if (typeof updateUserIdentityChrome === "function") {
+      updateUserIdentityChrome(u);
+    }
 
     const totalAttended = subjects.reduce((sum, s) => sum + s.attended, 0);
     const totalHeld = subjects.reduce((sum, s) => sum + s.total, 0);
     const overallAtt = totalHeld > 0 ? `${((totalAttended / totalHeld) * 100).toFixed(1)}%` : "--%";
 
-    // Combine past semesters + current semester graded credits for Cumulative CGPA
     let cgpaWeighted = me.past_semesters.reduce(
       (sum, sem) => sum + Number(sem.credits) * Number(sem.sgpa),
       0
@@ -29,92 +33,105 @@ async function renderProfileView() {
     }
     const cumulativeCgpa = cgpaCredits > 0 ? (cgpaWeighted / cgpaCredits).toFixed(2) : "--";
 
-    const initials = u.name
-      .split(" ")
+    const initials = String(u.name || "ST")
+      .trim()
+      .split(/\s+/)
       .map((w) => w[0])
       .join("")
       .slice(0, 2)
       .toUpperCase();
 
     const avatarHtml = u.avatar_url
-      ? `<img class="avatar-img" src="${escapeHtml(u.avatar_url)}" alt="Avatar" referrerpolicy="no-referrer" />`
+      ? `<img class="avatar-img" src="${escapeHtml(u.avatar_url)}" alt="${escapeHtml(u.name)}" referrerpolicy="no-referrer" />`
       : `<div class="avatar-fallback">${escapeHtml(initials)}</div>`;
 
     const semRows =
       me.past_semesters.length === 0
-        ? `<tr><td colspan="4" class="muted" style="text-align:center;">No past semesters added yet.</td></tr>`
+        ? `<tr><td colspan="4" class="muted" style="text-align:center;padding:18px;">No past semesters added yet.</td></tr>`
         : me.past_semesters
             .map(
               (sem) => `
               <tr>
-                <td>${escapeHtml(sem.semester_name)}</td>
+                <td><strong>${escapeHtml(sem.semester_name)}</strong></td>
                 <td class="mono">${sem.credits}</td>
                 <td class="mono">${Number(sem.sgpa).toFixed(2)}</td>
                 <td style="text-align:right;">
-                  <button class="icon-btn" onclick="deletePastSemester(${sem.id})" title="Delete">&times;</button>
+                  <button type="button" class="icon-btn" onclick="deletePastSemester(${sem.id})" title="Delete semester" aria-label="Delete semester">&times;</button>
                 </td>
               </tr>
             `
             )
             .join("");
 
+    const currentTheme = (window.PulseTrackTheme && window.PulseTrackTheme.get()) || "dark";
+
     container.innerHTML = `
       <div class="profile-hero">
         <div class="profile-identity">
           ${avatarHtml}
-          <div>
-            <h3 style="font-size:20px;">${escapeHtml(u.name)}</h3>
-            <div class="muted mono">${escapeHtml(u.email)}</div>
+          <div style="min-width:0;">
+            <h3 style="font-size:22px;">${escapeHtml(u.name)}</h3>
+            <div class="muted mono" style="font-size:12px;">${escapeHtml(u.email)}</div>
             <div class="muted" style="margin-top:4px;">
-              ${escapeHtml([u.college, u.department, u.semester].filter(Boolean).join(" • ") || "Complete your academic profile below")}
+              ${escapeHtml([u.college, u.department, u.semester].filter(Boolean).join(" · ") || "Complete your academic details below")}
             </div>
           </div>
         </div>
-        <button class="btn btn-danger" id="btn-logout">Sign Out</button>
+        <div style="display:flex;gap:8px;flex-wrap:wrap;align-items:center;">
+          <button type="button" class="btn btn-secondary" id="btn-profile-theme">
+            Theme: ${currentTheme === "light" ? "Nordic Mist (Light)" : "Espresso & Sand (Dark)"}
+          </button>
+          <button type="button" class="btn btn-danger" id="btn-logout">Sign Out</button>
+        </div>
       </div>
 
       <div class="profile-stats">
         <div class="summary-card">
-          <div class="metric-label">SUBJECTS</div>
+          <div class="metric-label">Subjects</div>
           <div class="summary-value">${subjects.length}</div>
         </div>
         <div class="summary-card">
-          <div class="metric-label">OVERALL ATT.</div>
+          <div class="metric-label">Overall Attendance</div>
           <div class="summary-value">${overallAtt}</div>
         </div>
         <div class="summary-card">
-          <div class="metric-label">CURRENT SGPA</div>
+          <div class="metric-label">Current SGPA</div>
           <div class="summary-value">${gpa.sgpa !== null ? gpa.sgpa.toFixed(2) : "--"}</div>
         </div>
         <div class="summary-card accent-border">
-          <div class="metric-label">CUMULATIVE CGPA</div>
+          <div class="metric-label">Cumulative CGPA</div>
           <div class="summary-value accent">${cumulativeCgpa}</div>
         </div>
       </div>
 
       <div class="profile-grid">
         <div class="card">
-          <h3>Student Details</h3>
+          <div class="bento-head">
+            <div>
+              <h3 class="bento-title">Student Details</h3>
+              <p class="bento-sub">Update your institution, department, and current semester</p>
+            </div>
+          </div>
           <form id="profile-form">
             <div class="field">
-              <label>FULL NAME</label>
+              <label>Full Name</label>
               <input type="text" name="name" value="${escapeHtml(u.name)}" required />
             </div>
             <div class="field">
-              <label>COLLEGE / UNIVERSITY</label>
+              <label>College / University</label>
               <input type="text" name="college" value="${escapeHtml(u.college || "")}" placeholder="e.g. Heritage Institute of Technology" />
             </div>
             <div class="field">
-              <label>DEPARTMENT / BRANCH</label>
+              <label>Department / Branch</label>
               <input type="text" name="department" value="${escapeHtml(u.department || "")}" placeholder="e.g. Computer Science & Engineering" />
             </div>
             <div class="profile-two-col">
               <div class="field">
-                <label>SEMESTER</label>
+                <label>Semester</label>
                 <input type="text" name="semester" value="${escapeHtml(u.semester || "")}" placeholder="e.g. Sem 3" />
               </div>
               <div class="field">
-                <label>ROLL NUMBER</label>
+                <label>Roll Number</label>
                 <input type="text" name="roll_number" value="${escapeHtml(u.roll_number || "")}" placeholder="e.g. 2026CSE042" />
               </div>
             </div>
@@ -123,8 +140,13 @@ async function renderProfileView() {
         </div>
 
         <div class="card">
-          <h3>Past Semesters (For CGPA)</h3>
-          <div class="table-wrap">
+          <div class="bento-head">
+            <div>
+              <h3 class="bento-title">Past Semesters (CGPA History)</h3>
+              <p class="bento-sub">Used alongside current graded subjects for cumulative CGPA</p>
+            </div>
+          </div>
+          <div class="table-wrap" style="box-shadow:none;">
             <table class="gpa-table">
               <thead>
                 <tr>
@@ -145,7 +167,23 @@ async function renderProfileView() {
           </form>
         </div>
       </div>
+
+      <div class="card export-card">
+        <div>
+          <h3 class="bento-title">Data Backup &amp; Export</h3>
+          <p class="bento-sub">Download your actual PulseTrack records as a full JSON backup or attendance CSV summary.</p>
+        </div>
+        <div class="export-actions">
+          <a class="btn btn-secondary" href="/api/export/csv" style="text-decoration:none;">Export CSV</a>
+          <a class="btn btn-primary" href="/api/export/json" style="text-decoration:none;">Export JSON</a>
+        </div>
+      </div>
     `;
+
+    const themeBtn = document.getElementById("btn-profile-theme");
+    if (themeBtn && window.PulseTrackTheme) {
+      themeBtn.onclick = () => window.PulseTrackTheme.toggle();
+    }
 
     const logoutBtn = document.getElementById("btn-logout");
     logoutBtn.onclick = async () => {
@@ -156,7 +194,7 @@ async function renderProfileView() {
         await apiFetch("/auth/logout", { method: "POST" });
         window.location.href = "/login";
       } catch (err) {
-        showToast(err.message || "Could not sign out. Check your connection and try again.");
+        showToast(err.message || "Could not sign out. Check your connection and try again.", "error");
         logoutBtn.disabled = false;
         logoutBtn.textContent = "Sign Out";
       }
@@ -176,10 +214,10 @@ async function renderProfileView() {
             roll_number: fd.get("roll_number"),
           }),
         });
-        showToast("Profile saved!");
+        showToast("Profile saved");
         await renderProfileView();
       } catch (err) {
-        showToast(err.message);
+        showToast(err.message, "error");
       }
     };
 
@@ -195,24 +233,39 @@ async function renderProfileView() {
             sgpa: Number(fd.get("sgpa")),
           }),
         });
-        showToast("Past semester added!");
-        await renderProfileView();
+        showToast("Past semester added");
+        await Promise.all([
+          renderProfileView(),
+          typeof renderGpaView === "function" ? renderGpaView() : Promise.resolve(),
+        ]);
       } catch (err) {
-        showToast(err.message);
+        showToast(err.message, "error");
       }
     };
   } catch (err) {
-    showToast(err.message);
+    showToast(err.message, "error");
   }
-  if (typeof renderHeatmapSection === "function") await renderHeatmapSection();
 }
 
 async function deletePastSemester(semId) {
   try {
     await apiFetch(`/profile/semesters/${semId}`, { method: "DELETE" });
     showToast("Semester removed");
-    await renderProfileView();
+    await Promise.all([
+      renderProfileView(),
+      typeof renderGpaView === "function" ? renderGpaView() : Promise.resolve(),
+    ]);
   } catch (err) {
-    showToast(err.message);
+    showToast(err.message, "error");
   }
 }
+
+window.addEventListener("pulsetrack:themechange", (e) => {
+  const themeBtn = document.getElementById("btn-profile-theme");
+  if (!themeBtn) return;
+  const theme = (e && e.detail && e.detail.theme) || "dark";
+  themeBtn.textContent =
+    theme === "light"
+      ? "Theme: Nordic Mist (Light)"
+      : "Theme: Espresso & Sand (Dark)";
+});
