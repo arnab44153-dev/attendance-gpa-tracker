@@ -120,7 +120,7 @@ def _upsert_google_user(google_sub: str, email: str, name: str, avatar_url: str 
 
         if not existing:
             demo_row = conn.execute(
-                "SELECT * FROM users WHERE email = ? AND google_sub LIKE 'demo:%'",
+                "SELECT * FROM users WHERE email = ? AND substr(google_sub, 1, 5) = 'demo:'",
                 (email_lower,),
             ).fetchone()
             if demo_row:
