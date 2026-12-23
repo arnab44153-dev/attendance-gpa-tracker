@@ -149,23 +149,6 @@ def _upsert_google_user(google_sub: str, email: str, name: str, avatar_url: str 
         user = conn.execute("SELECT * FROM users WHERE id = ?", (user_id,)).fetchone()
     return dict(user)
 
-
-def _create_isolated_demo_user() -> dict:
-    demo_id = secrets.token_hex(8)
-    demo_sub = f"demo:{demo_id}"
-    demo_email = f"demo-{demo_id}@pulsetrack.local"
-    with get_connection() as conn:
-        cur = conn.execute(
-            "INSERT INTO users (google_sub, email, name, avatar_url) VALUES (?, ?, ?, ?)",
-            (demo_sub, demo_email, "Demo Student", ""),
-        )
-        user_id = cur.lastrowid
-        seed_grade_scale_for_user(conn, user_id)
-        conn.commit()
-        user = conn.execute("SELECT * FROM users WHERE id = ?", (user_id,)).fetchone()
-    return dict(user)
-
-
 @router.get("/auth/config")
 def get_auth_config():
     return {
@@ -204,13 +187,6 @@ def login_with_google(
     user = _upsert_google_user(
         google_sub=google_sub, email=email, name=name, avatar_url=avatar
     )
-    set_session_cookie(request, response, user["id"])
-    return {"user": user}
-
-
-@router.post("/auth/demo")
-def login_demo_student(request: Request, response: Response):
-    user = _create_isolated_demo_user()
     set_session_cookie(request, response, user["id"])
     return {"user": user}
 

@@ -548,18 +548,5 @@ document.addEventListener("DOMContentLoaded", () => {
 });
 
 document.addEventListener("DOMContentLoaded", () => {
-  const demoBtn = document.getElementById("btn-load-demo");
-  if (demoBtn) {
-    demoBtn.addEventListener("click", async () => {
-      if (!confirm("Replace current data with sample demo subjects and timetable?")) return;
-      try {
-        await apiFetch("/demo/load", { method: "POST" });
-        if (typeof whatIfOverrides !== "undefined") whatIfOverrides = {};
-        showToast("Demo data loaded!");
-        await refreshAll();
-      } catch (err) {
-        showToast(err.message);
-      }
-    });
-  }
+
 });

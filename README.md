@@ -9,7 +9,6 @@ PulseTrack is a full-stack student dashboard for managing class schedules, recor
 ## Features
 
 - **Google Sign-In:** Sign in with a Google account to keep your own academic data.
-- **Private Demo Sandbox:** Explore the app with an isolated demo session.
 - **Weekly Timetable:** View classes by weekday and manage class slots.
 - **Attendance Tracking:** Record attended or missed classes and review attendance history.
 - **Undo Attendance:** Reverse an attendance entry for the selected date.
