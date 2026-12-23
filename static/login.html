@@ -182,13 +182,13 @@
             clearInterval(gsiPollTimer);
             gsiPollTimer = null;
             renderBtn();
-          } else if (window.gsiScriptFailed) {
+          } else if (window.gsiScriptFailed || Date.now() - startedAt >= GSI_TIMEOUT_MS) {
             clearInterval(gsiPollTimer);
             gsiPollTimer = null;
-            renderGoogleFallback("Google Sign-In could not load (blocked or offline). Please check your connection and retry.");
-            clearInterval(gsiPollTimer);
-            gsiPollTimer = null;
-            renderGoogleFallback("Google Sign-In timed out. Check your connection or ad blocker, then retry.");
+            const message = window.gsiScriptFailed
+              ? "Google Sign-In could not load (blocked or offline). Please check your connection and retry."
+              : "Google Sign-In timed out. Check your connection or ad blocker, then retry.";
+            renderGoogleFallback(message);
           }
         }, 100);
       } catch (_) {
