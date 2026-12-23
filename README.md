@@ -1,6 +1,6 @@
 # PulseTrack — Student Attendance & GPA Tracker
 
-PulseTrack is a full-stack student dashboard for managing class schedules, recording attendance, tracking subject progress, and estimating SGPA.
+PulseTrack is a full-stack student productivity dashboard for managing attendance, class schedules, assignments, academic consistency, and semester performance.
 
 ## Live Demo
 
@@ -11,11 +11,13 @@ PulseTrack is a full-stack student dashboard for managing class schedules, recor
 - **Google Sign-In:** Sign in with a Google account to keep your own academic data.
 - **Weekly Timetable:** View classes by weekday and manage class slots.
 - **Attendance Tracking:** Record attended or missed classes and review attendance history.
-- **Undo Attendance:** Reverse an attendance entry for the selected date.
-- **Attendance Buffer Calculator:** See how many classes you can miss or need to attend to reach your target.
+- **Undo Attendance:** Reverse an attendance entry for a selected date.
+- **Attendance Buffer Calculator:** Calculate how many classes you can miss or need to attend to reach your target.
+- **Assignment Manager:** Add, edit, complete, filter, and delete assignments with due dates, subject links, notes, and deadline alerts.
+- **Academic Consistency Heatmap:** Review daily attendance and completed-assignment activity, active days, and streaks.
 - **SGPA Estimator:** Estimate SGPA using subject credits and expected grades.
 - **What-If Mode:** Preview how changing grades affects SGPA.
-- **Custom Grading Scale:** Configure the grade labels and grade points used by the calculator.
+- **Custom Grading Scale:** Configure grade labels and grade points.
 - **Data Export:** Download attendance and academic data as CSV or JSON.
 - **Profile & Past Semesters:** Manage profile details and add previous semester results.
 
@@ -36,26 +38,29 @@ PulseTrack is a full-stack student dashboard for managing class schedules, recor
 
 ```text
 attendance-gpa-tracker/
-├── main.py                 # FastAPI application, health check and core routes
-├── auth_routes.py          # Google authentication, demo sessions and profile APIs
-├── db.py                   # SQLite/PostgreSQL connection handling and schema setup
+├── main.py                  # FastAPI application and core subject/attendance APIs
+├── auth_routes.py           # Google authentication, demo sessions and profile APIs
+├── db.py                    # SQLite/PostgreSQL connection handling and schema setup
 ├── services.py              # Shared attendance calculations and data helpers
-├── timetable_routes.py     # Timetable and today's-class APIs
-├── gpa_routes.py           # SGPA, grade-scale and what-if APIs
-├── extra_routes.py         # Demo data and CSV/JSON export APIs
-├── requirements.txt        # Python dependencies
-├── .env.example            # Example local environment configuration
-├── .gitignore              # Files excluded from Git
+├── timetable_routes.py      # Smart timetable and today's-class APIs
+├── assignment_routes.py     # Assignment CRUD and deadline status APIs
+├── heatmap_routes.py        # Academic activity heatmap and streak calculations
+├── gpa_routes.py            # SGPA, grade-scale and what-if APIs
+├── extra_routes.py          # Demo data and CSV/JSON export APIs
+├── requirements.txt         # Python dependencies
+├── .env.example             # Example local environment configuration
 ├── tests/
-│   └── test_pulsetrack.py  # API and regression tests
+│   └── test_pulsetrack.py   # API and regression tests
 ├── static/
-│   ├── index.html          # Main dashboard
-│   ├── login.html          # Login and demo entry page
-│   ├── styles.css          # Application styles
-│   ├── app.js              # Main dashboard and attendance interactions
-│   ├── subjects.js         # Subject management
-│   ├── gpa.js              # GPA calculator interactions
-│   └── profile.js          # Profile and past-semester interactions
+│   ├── index.html            # Main dashboard
+│   ├── login.html            # Login and demo entry page
+│   ├── styles.css            # Application styles
+│   ├── app.js                # Main dashboard and timetable interactions
+│   ├── assignments.js        # Assignment manager interactions
+│   ├── heatmap.js            # Academic consistency heatmap UI
+│   ├── subjects.js           # Subject management
+│   ├── gpa.js                # GPA calculator interactions
+│   └── profile.js            # Profile and past-semester interactions
 └── README.md
 ```
 
@@ -125,11 +130,11 @@ Run the API and regression test suite from the repository root:
 python -m unittest discover -s tests -v
 ```
 
-The tests cover health checks, authentication, isolated demo sessions, database connection cleanup, attendance and undo behaviour, input validation, history limits, timetable responses, GPA calculations, demo data, and exports.
+The suite covers health checks, authentication, isolated demo sessions, database connection cleanup, subject and attendance operations, attendance undo, input validation, timetable responses, assignment CRUD and deadline alerts, heatmap aggregation, GPA calculations, demo data, and exports.
 
 ## Deployment on Render
 
-The live application is hosted on Render and is connected to the `main` branch of this GitHub repository.
+The live application is hosted on Render and is connected to the `main` branch of this GitHub repository. New commits to `main` trigger an automatic deployment.
 
 Required production configuration:
 
@@ -146,6 +151,7 @@ The application listens on Render's `PORT` and exposes `/api/health` as its heal
 - Organizing backend code into route modules.
 - Connecting a JavaScript frontend to backend APIs.
 - Implementing authentication and session handling.
+- Building timetable, assignment, and academic activity features.
 - Writing automated API and regression tests.
 - Deploying and maintaining a full-stack application.
 
