@@ -1,5 +1,6 @@
 
 import os
+from datetime import date, timedelta
 from pathlib import Path
 import sqlite3
 import tempfile
@@ -245,6 +246,90 @@ class PulseTrackTestCase(unittest.TestCase):
 
         self.assertEqual(self.client.get("/api/export/json").status_code, 200)
         self.assertEqual(self.client.get("/api/export/csv").status_code, 200)
+
+
+    # --- Assignments & Academic Activity Heatmap ---
+
+    def test_assignment_crud_and_deadline_alerts(self):
+        self._login_demo()
+        sid = self.client.post("/api/subjects", json={"name": "Data Structures"}).json()["id"]
+        today = date.today()
+        due_date = (today + timedelta(days=2)).isoformat()
+
+        created = self.client.post(
+            "/api/assignments",
+            json={
+                "title": "Trees worksheet",
+                "subject_id": sid,
+                "due_date": due_date,
+                "notes": "Complete questions 1-5",
+            },
+        )
+        self.assertEqual(created.status_code, 201)
+        assignment_id = created.json()["id"]
+
+        listing = self.client.get(f"/api/assignments?client_date={today.isoformat()}").json()
+        self.assertEqual(listing["alerts"]["pending"], 1)
+        self.assertEqual(listing["alerts"]["due_soon"], 1)
+
+        completed = self.client.put(
+            f"/api/assignments/{assignment_id}",
+            json={"status": "completed", "completed_at": today.isoformat()},
+        )
+        self.assertEqual(completed.status_code, 200)
+        self.assertEqual(completed.json()["status"], "completed")
+        self.assertEqual(completed.json()["urgency"], "completed")
+
+        pending = self.client.put(
+            f"/api/assignments/{assignment_id}",
+            json={"status": "pending"},
+        )
+        self.assertEqual(pending.status_code, 200)
+        self.assertIsNone(pending.json()["completed_at"])
+
+        deleted = self.client.delete(f"/api/assignments/{assignment_id}")
+        self.assertEqual(deleted.status_code, 200)
+        self.assertEqual(self.client.delete(f"/api/assignments/{assignment_id}").status_code, 404)
+
+    def test_heatmap_counts_attendance_and_completed_assignments(self):
+        self._login_demo()
+        sid = self.client.post("/api/subjects", json={"name": "Database Systems"}).json()["id"]
+        today = date.today()
+        yesterday = (today - timedelta(days=1)).isoformat()
+        today_iso = today.isoformat()
+
+        attendance = self.client.post(
+            "/api/attendance",
+            json={
+                "subject_id": sid,
+                "status": "attended",
+                "log_date": yesterday,
+                "weight": 2,
+            },
+        )
+        self.assertEqual(attendance.status_code, 201)
+
+        assignment = self.client.post(
+            "/api/assignments",
+            json={"title": "SQL practice", "due_date": today_iso},
+        )
+        self.assertEqual(assignment.status_code, 201)
+        completed = self.client.put(
+            f"/api/assignments/{assignment.json()['id']}",
+            json={"status": "completed", "completed_at": today_iso},
+        )
+        self.assertEqual(completed.status_code, 200)
+
+        response = self.client.get(
+            f"/api/activity/heatmap?days=14&client_date={today_iso}"
+        )
+        self.assertEqual(response.status_code, 200)
+        payload = response.json()
+        by_date = {item["date"]: item for item in payload["days"]}
+        self.assertEqual(by_date[yesterday]["attended"], 2)
+        self.assertEqual(by_date[today_iso]["assignments_done"], 1)
+        self.assertEqual(payload["summary"]["active_days"], 2)
+        self.assertEqual(payload["summary"]["current_streak"], 2)
 
 
 if __name__ == "__main__":
