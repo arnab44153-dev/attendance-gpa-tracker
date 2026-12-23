@@ -218,6 +218,7 @@ async function toggleAssignmentStatus(assignmentId, status, triggerBtn = null) {
     });
     showToast(status === "completed" ? "Marked completed!" : "Moved back to pending");
     await renderAssignmentsView();
+    if (typeof renderHeatmapSection === "function") await renderHeatmapSection();
   } catch (err) {
     showToast(err.message);
     if (triggerBtn) triggerBtn.disabled = false;
@@ -233,6 +234,7 @@ async function deleteAssignmentById(assignmentId) {
     await apiFetch(`/assignments/${assignmentId}`, { method: "DELETE" });
     showToast("Assignment deleted");
     await renderAssignmentsView();
+    if (typeof renderHeatmapSection === "function") await renderHeatmapSection();
   } catch (err) {
     showToast(err.message);
   }
