@@ -5,6 +5,12 @@ const DAY_FULL = ["Monday", "Tuesday", "Wednesday", "Thursday", "Friday", "Satur
 let selectedDay = (new Date().getDay() + 6) % 7; // 0=Mon ... 6=Sun
 let cachedSubjects = [];
 
+function getLocalIsoDate() {
+  const d = new Date();
+  const pad = (n) => String(n).padStart(2, "0");
+  return `${d.getFullYear()}-${pad(d.getMonth() + 1)}-${pad(d.getDate())}`;
+}
+
 async function apiFetch(path, options = {}) {
   const res = await fetch(`${API}${path}`, {
     headers: { "Content-Type": "application/json" },
@@ -112,7 +118,7 @@ function renderDayStrip() {
 async function loadTodayView() {
   renderDayStrip();
   try {
-    const data = await apiFetch(`/today?day_of_week=${selectedDay}`);
+    const data = await apiFetch(`/today?day_of_week=${selectedDay}&client_date=${getLocalIsoDate()}`);
     document.getElementById("today-heading").textContent = `${data.day_name}'s Classes`;
     document.getElementById("today-subtitle").textContent =
       `${data.classes.length} scheduled • ${data.date}`;
@@ -174,7 +180,7 @@ async function quickLog(subjectId, status, weight = 1) {
   try {
     await apiFetch("/attendance", {
       method: "POST",
-      body: JSON.stringify({ subject_id: subjectId, status, weight }),
+      body: JSON.stringify({ subject_id: subjectId, status, weight, log_date: getLocalIsoDate() }),
     });
     showToast(`Marked ${status} (${weight}x)`);
     await refreshAll();

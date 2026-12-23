@@ -50,6 +50,7 @@ async function renderSubjectsView() {
           </div>
 
           <div class="card-footer-links">
+            <button class="link-btn" onclick="openHistoryModal(${s.id})">History</button>
             <button class="link-btn" onclick="openEditSubjectModal(${s.id})">Edit</button>
             <button class="link-btn danger-text" onclick="deleteSubjectById(${s.id})">Delete</button>
           </div>
@@ -57,6 +58,87 @@ async function renderSubjectsView() {
       `;
     })
     .join("");
+}
+
+async function openHistoryModal(subjectId) {
+  const subj = cachedSubjects.find((s) => s.id === subjectId);
+  if (!subj) return;
+
+  try {
+    const logs = await apiFetch(`/attendance/${subjectId}?limit=40`);
+    const rowsHtml =
+      logs.length === 0
+        ? `<div class="muted" style="text-align:center;padding:16px;">No attendance entries yet.</div>`
+        : logs
+            .map(
+              (log) => `
+              <div style="display:flex;justify-content:space-between;align-items:center;padding:8px 10px;border-bottom:1px solid var(--border);">
+                <div style="display:flex;align-items:center;gap:10px;">
+                  <span class="mono" style="font-size:13px;">${escapeHtml(log.log_date)}</span>
+                  <span class="badge ${log.status === "attended" ? "safe" : "danger"}">${log.status}</span>
+                  ${log.weight > 1 ? `<span class="mono muted">${log.weight}x</span>` : ""}
+                </div>
+                <button class="icon-btn" title="Delete entry" onclick="deleteSpecificLog(${log.id}, ${subjectId})">&times;</button>
+              </div>
+            `
+            )
+            .join("");
+
+    openModal(
+      `History — ${subj.name}`,
+      `
+      <form id="past-log-form" style="display:grid;grid-template-columns:1.2fr 1fr 0.6fr auto;gap:6px;margin-bottom:14px;">
+        <input type="date" name="log_date" value="${getLocalIsoDate()}" required style="background:var(--bg);color:var(--text);border:1px solid var(--border);padding:7px;font-size:12px;" />
+        <select name="status" style="background:var(--bg);color:var(--text);border:1px solid var(--border);padding:7px;font-size:12px;">
+          <option value="attended">Attended</option>
+          <option value="missed">Missed</option>
+        </select>
+        <input type="number" name="weight" min="1" max="6" value="1" title="Class weight" style="background:var(--bg);color:var(--text);border:1px solid var(--border);padding:7px;font-size:12px;" />
+        <button type="submit" class="btn btn-primary">+ Log</button>
+      </form>
+      <div style="max-height:280px;overflow-y:auto;border:1px solid var(--border);background:var(--bg);">
+        ${rowsHtml}
+      </div>
+      <div class="modal-actions">
+        <button type="button" class="btn btn-ghost" onclick="closeModal()">Close</button>
+      </div>
+      `
+    );
+
+    document.getElementById("past-log-form").onsubmit = async (e) => {
+      e.preventDefault();
+      const fd = new FormData(e.target);
+      try {
+        await apiFetch("/attendance", {
+          method: "POST",
+          body: JSON.stringify({
+            subject_id: subjectId,
+            log_date: fd.get("log_date"),
+            status: fd.get("status"),
+            weight: Number(fd.get("weight")),
+          }),
+        });
+        showToast("Past attendance logged");
+        await refreshAll();
+        await openHistoryModal(subjectId);
+      } catch (err) {
+        showToast(err.message);
+      }
+    };
+  } catch (err) {
+    showToast(err.message);
+  }
+}
+
+async function deleteSpecificLog(logId, subjectId) {
+  try {
+    await apiFetch(`/attendance/log/${logId}`, { method: "DELETE" });
+    showToast("Entry deleted");
+    await refreshAll();
+    await openHistoryModal(subjectId);
+  } catch (err) {
+    showToast(err.message);
+  }
 }
 
 async function openSubjectModal(existing = null) {

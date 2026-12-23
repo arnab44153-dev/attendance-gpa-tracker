@@ -25,11 +25,6 @@ class GoogleLoginPayload(BaseModel):
     credential: str
 
 
-class DemoLoginPayload(BaseModel):
-    name: str = Field(default="Arnab (Demo Student)", min_length=1, max_length=80)
-    email: str = Field(default="demo.student@gmail.com", min_length=3, max_length=120)
-
-
 class ProfileUpdate(BaseModel):
     name: Optional[str] = Field(default=None, min_length=1, max_length=100)
     college: Optional[str] = Field(default=None, max_length=150)
@@ -44,13 +39,19 @@ class PastSemesterCreate(BaseModel):
     sgpa: float = Field(..., ge=0, le=10)
 
 
-def set_session_cookie(response: Response, user_id: int) -> None:
+def _is_https(request: Request) -> bool:
+    proto = request.headers.get("x-forwarded-proto", request.url.scheme)
+    return proto == "https"
+
+
+def set_session_cookie(request: Request, response: Response, user_id: int) -> None:
     token = serializer.dumps({"user_id": user_id})
     response.set_cookie(
         key=COOKIE_NAME,
         value=token,
         max_age=SESSION_MAX_AGE,
         httponly=True,
+        secure=_is_https(request),
         samesite="lax",
     )
 
@@ -77,31 +78,59 @@ def get_current_user(request: Request) -> dict:
     return user
 
 
-def _upsert_user(google_sub: str, email: str, name: str, avatar_url: str = "") -> dict:
+def _upsert_google_user(google_sub: str, email: str, name: str, avatar_url: str = "") -> dict:
+    email_lower = email.lower()
     with get_connection() as conn:
         existing = conn.execute(
-            "SELECT * FROM users WHERE google_sub = ? OR email = ?",
-            (google_sub, email.lower()),
+            "SELECT * FROM users WHERE google_sub = ?", (google_sub,)
         ).fetchone()
 
+        # Safely upgrade an old local demo row with the same email if one exists
+        if not existing:
+            demo_row = conn.execute(
+                "SELECT * FROM users WHERE email = ? AND google_sub LIKE 'demo:%'",
+                (email_lower,),
+            ).fetchone()
+            if demo_row:
+                conn.execute(
+                    "UPDATE users SET google_sub = ?, avatar_url = ? WHERE id = ?",
+                    (google_sub, avatar_url, demo_row["id"]),
+                )
+                existing = demo_row
+
         if existing:
-            conn.execute(
-                """
-                UPDATE users
-                SET google_sub = COALESCE(google_sub, ?),
-                    avatar_url = CASE WHEN ? != '' THEN ? ELSE avatar_url END
-                WHERE id = ?
-                """,
-                (google_sub, avatar_url, avatar_url, existing["id"]),
-            )
+            if avatar_url:
+                conn.execute(
+                    "UPDATE users SET avatar_url = ? WHERE id = ?",
+                    (avatar_url, existing["id"]),
+                )
             user_id = existing["id"]
         else:
             cur = conn.execute(
-                """
-                INSERT INTO users (google_sub, email, name, avatar_url)
-                VALUES (?, ?, ?, ?)
-                """,
-                (google_sub, email.lower(), name.strip(), avatar_url),
+                "INSERT INTO users (google_sub, email, name, avatar_url) VALUES (?, ?, ?, ?)",
+                (google_sub, email_lower, name.strip(), avatar_url),
+            )
+            user_id = cur.lastrowid
+
+        seed_grade_scale_for_user(conn, user_id)
+        conn.commit()
+        user = conn.execute("SELECT * FROM users WHERE id = ?", (user_id,)).fetchone()
+    return dict(user)
+
+
+def _get_or_create_demo_sandbox() -> dict:
+    demo_sub = "demo:sandbox"
+    demo_email = "demo@pulsetrack.local"
+    with get_connection() as conn:
+        existing = conn.execute(
+            "SELECT * FROM users WHERE google_sub = ?", (demo_sub,)
+        ).fetchone()
+        if existing:
+            user_id = existing["id"]
+        else:
+            cur = conn.execute(
+                "INSERT INTO users (google_sub, email, name, avatar_url) VALUES (?, ?, ?, ?)",
+                (demo_sub, demo_email, "Demo Student", ""),
             )
             user_id = cur.lastrowid
 
@@ -120,11 +149,13 @@ def get_auth_config():
 
 
 @router.post("/auth/google")
-def login_with_google(payload: GoogleLoginPayload, response: Response):
+def login_with_google(
+    payload: GoogleLoginPayload, request: Request, response: Response
+):
     if not GOOGLE_CLIENT_ID:
         raise HTTPException(
             status_code=503,
-            detail="GOOGLE_CLIENT_ID is not configured in .env yet.",
+            detail="GOOGLE_CLIENT_ID is not configured yet.",
         )
 
     try:
@@ -144,23 +175,17 @@ def login_with_google(payload: GoogleLoginPayload, response: Response):
     if not google_sub or not email:
         raise HTTPException(status_code=400, detail="Google account email missing.")
 
-    user = _upsert_user(google_sub=google_sub, email=email, name=name, avatar_url=avatar)
-    set_session_cookie(response, user["id"])
+    user = _upsert_google_user(
+        google_sub=google_sub, email=email, name=name, avatar_url=avatar
+    )
+    set_session_cookie(request, response, user["id"])
     return {"user": user}
 
 
 @router.post("/auth/demo")
-def login_demo_student(payload: DemoLoginPayload, response: Response):
-    email = payload.email.strip().lower()
-    if "@" not in email:
-        raise HTTPException(status_code=400, detail="Enter a valid email address.")
-    user = _upsert_user(
-        google_sub=f"demo:{email}",
-        email=email,
-        name=payload.name.strip(),
-        avatar_url="",
-    )
-    set_session_cookie(response, user["id"])
+def login_demo_student(request: Request, response: Response):
+    user = _get_or_create_demo_sandbox()
+    set_session_cookie(request, response, user["id"])
     return {"user": user}
 
 

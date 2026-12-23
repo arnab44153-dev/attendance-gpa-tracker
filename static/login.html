@@ -12,14 +12,14 @@
       display: flex;
       align-items: center;
       justify-content: center;
-      padding: 20px;
+      padding: 16px;
     }
     .login-card {
       width: 100%;
-      max-width: 430px;
+      max-width: 420px;
       background: var(--surface);
       border: 1px solid var(--border);
-      padding: 28px;
+      padding: 26px;
     }
     .login-sub {
       color: var(--muted);
@@ -32,7 +32,8 @@
       align-items: center;
       justify-content: center;
       min-height: 46px;
-      margin-bottom: 18px;
+      width: 100%;
+      overflow: hidden;
     }
     .divider {
       display: flex;
@@ -57,6 +58,12 @@
       width: 100%;
       text-align: center;
     }
+    .demo-note {
+      font-size: 11px;
+      color: var(--muted);
+      text-align: center;
+      margin-top: 8px;
+    }
     .error-msg {
       color: var(--danger);
       font-size: 13px;
@@ -68,29 +75,20 @@
 <body>
   <div class="login-wrap">
     <div class="login-card">
-      <span class="brand-tag">SYS // v2.0 STUDENT PORTAL</span>
+      <span class="brand-tag">SYS // v2.1 STUDENT PORTAL</span>
       <h1 style="font-size:28px;margin-top:4px;">PulseTrack</h1>
-      <p class="login-sub">Sign in to access your private attendance dashboard, timetable, and SGPA planner.</p>
+      <p class="login-sub">Sign in with your Google account to access your private attendance tracker, timetable, and SGPA planner.</p>
 
       <div id="google-section" class="google-box">
-        <div class="status-note">Checking Google Sign-In...</div>
+        <div class="status-note">Loading Google Sign-In...</div>
       </div>
 
-      <div class="divider">OR QUICK LOCAL LOGIN</div>
+      <div class="divider">OR EXPLORE FIRST</div>
 
-      <form id="demo-login-form">
-        <div class="field">
-          <label>STUDENT NAME</label>
-          <input type="text" name="name" placeholder="e.g. Arnab Mahato" required />
-        </div>
-        <div class="field">
-          <label>GMAIL / EMAIL</label>
-          <input type="email" name="email" placeholder="e.g. arnab@gmail.com" required />
-        </div>
-        <button type="submit" class="btn btn-primary" style="width:100%;padding:10px;">
-          Enter My Dashboard →
-        </button>
-      </form>
+      <button type="button" id="btn-demo-sandbox" class="btn btn-secondary" style="width:100%;padding:10px;">
+        Try Demo Sandbox (No Sign-Up) →
+      </button>
+      <p class="demo-note">Shared sandbox account for testing — use Google Sign-In for your private data.</p>
 
       <div id="login-error" class="error-msg hidden"></div>
     </div>
@@ -127,7 +125,7 @@
         const cfg = await res.json();
 
         if (!cfg.google_enabled) {
-          box.innerHTML = `<div class="status-note">Google Sign-In activates automatically once <code>GOOGLE_CLIENT_ID</code> is added to <code>.env</code> (Step 6).</div>`;
+          box.innerHTML = `<div class="status-note">Add <code>GOOGLE_CLIENT_ID</code> in environment settings to enable Google Sign-In.</div>`;
           return;
         }
 
@@ -135,6 +133,7 @@
           if (window.google && window.google.accounts && window.google.accounts.id) {
             clearInterval(waitForGsi);
             box.innerHTML = "";
+            const btnWidth = Math.min(340, Math.max(240, Math.floor(box.clientWidth || 300)));
             window.google.accounts.id.initialize({
               client_id: cfg.google_client_id,
               callback: handleGoogleCredential,
@@ -142,7 +141,7 @@
             window.google.accounts.id.renderButton(box, {
               theme: "filled_black",
               size: "large",
-              width: 370,
+              width: btnWidth,
               text: "continue_with",
             });
           }
@@ -152,21 +151,12 @@
       }
     }
 
-    document.getElementById("demo-login-form").addEventListener("submit", async (e) => {
-      e.preventDefault();
+    document.getElementById("btn-demo-sandbox").addEventListener("click", async () => {
       errBox.classList.add("hidden");
-      const fd = new FormData(e.target);
       try {
-        const res = await fetch("/api/auth/demo", {
-          method: "POST",
-          headers: { "Content-Type": "application/json" },
-          body: JSON.stringify({
-            name: fd.get("name").trim(),
-            email: fd.get("email").trim(),
-          }),
-        });
+        const res = await fetch("/api/auth/demo", { method: "POST" });
         const data = await res.json();
-        if (!res.ok) throw new Error(data.detail || "Sign-in failed");
+        if (!res.ok) throw new Error(data.detail || "Demo login failed");
         window.location.href = "/dashboard";
       } catch (err) {
         showError(err.message);

@@ -96,11 +96,12 @@ def delete_timetable_slot(slot_id: int, user: dict = Depends(get_current_user)):
 @router.get("/today")
 def get_today_classes(
     day_of_week: Optional[int] = Query(default=None, ge=0, le=6),
+    client_date: Optional[str] = Query(default=None),
     user: dict = Depends(get_current_user),
 ):
     today = date.today()
     target_day = today.weekday() if day_of_week is None else day_of_week
-    today_iso = today.isoformat()
+    today_iso = client_date or today.isoformat()
 
     with get_connection() as conn:
         slots = conn.execute(

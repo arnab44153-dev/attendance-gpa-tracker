@@ -10,7 +10,10 @@
   <div class="app-shell">
     <header class="topbar">
       <div class="brand">
-        <span class="brand-tag">SYS // v1.0</span>
+        <div style="display:flex;align-items:center;gap:8px;flex-wrap:wrap;margin-bottom:6px;">
+          <span class="brand-tag" style="margin-bottom:0;">SYS // v2.1</span>
+          <button class="brand-tag" id="hdr-user-name" style="margin-bottom:0;cursor:pointer;background:transparent;" onclick="document.querySelector('[data-tab=profile]').click()">Student</button>
+        </div>
         <h1>PulseTrack</h1>
       </div>
       <div class="header-metrics">
