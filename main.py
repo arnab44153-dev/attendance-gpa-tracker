@@ -11,7 +11,7 @@ from fastapi.staticfiles import StaticFiles
 from pydantic import BaseModel, Field
 
 from auth_routes import get_current_user, get_optional_user, router as auth_router
-from db import get_connection, init_db
+from db import INTEGRITY_ERRORS, get_connection, init_db
 from extra_routes import router as extra_router
 from gpa_routes import router as gpa_router
 from services import get_subject_with_stats, list_subjects_with_stats
@@ -88,7 +88,7 @@ def create_subject(payload: SubjectCreate, user: dict = Depends(get_current_user
             )
             conn.commit()
             return get_subject_with_stats(conn, user["id"], cur.lastrowid)
-    except sqlite3.IntegrityError:
+    except INTEGRITY_ERRORS:
         raise HTTPException(status_code=409, detail="A subject with this name already exists.")
 
 
@@ -119,7 +119,7 @@ def update_subject(
                     values,
                 )
                 conn.commit()
-            except sqlite3.IntegrityError:
+            except INTEGRITY_ERRORS:
                 raise HTTPException(status_code=409, detail="A subject with this name already exists.")
 
         return get_subject_with_stats(conn, user["id"], subject_id)

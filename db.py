@@ -1,7 +1,31 @@
-import sqlite3
+import os
 from pathlib import Path
+import re
+import sqlite3
+from typing import Any
+
+from dotenv import load_dotenv
+
+load_dotenv()
+
+try:
+    import psycopg
+    from psycopg.rows import dict_row
+    HAS_PSYCOPG = True
+except ImportError:
+    psycopg = None
+    dict_row = None
+    HAS_PSYCOPG = False
 
 DB_PATH = Path(__file__).parent / "tracker.db"
+DATABASE_URL = os.getenv("DATABASE_URL", "").strip()
+USE_POSTGRES = DATABASE_URL.startswith(("postgres://", "postgresql://"))
+
+INTEGRITY_ERRORS: tuple[type[Exception], ...] = (
+    (sqlite3.IntegrityError, psycopg.IntegrityError)
+    if HAS_PSYCOPG
+    else (sqlite3.IntegrityError,)
+)
 
 DEFAULT_GRADE_SCALE = [
     ("O", 10.0, 1),
@@ -15,18 +39,82 @@ DEFAULT_GRADE_SCALE = [
 ]
 
 
-def get_connection() -> sqlite3.Connection:
+class _PgCursorWrapper:
+    def __init__(self, cur: Any, lastrowid: int | None = None):
+        self._cur = cur
+        self.lastrowid = lastrowid
+
+    @property
+    def rowcount(self) -> int:
+        return self._cur.rowcount
+
+    def fetchone(self):
+        return self._cur.fetchone()
+
+    def fetchall(self):
+        return self._cur.fetchall()
+
+
+class _PgConnectionWrapper:
+    def __init__(self, conn: Any):
+        self._conn = conn
+
+    def _translate(self, sql: str) -> str:
+        sql = re.sub(r"\bCOLLATE\s+NOCASE\b", "", sql, flags=re.IGNORECASE)
+        return sql.replace("?", "%s")
+
+    def execute(self, sql: str, params: Any = ()):
+        pg_sql = self._translate(sql).strip()
+        is_insert = pg_sql.upper().startswith("INSERT ")
+        cur = self._conn.cursor(row_factory=dict_row)
+        if is_insert and "RETURNING" not in pg_sql.upper():
+            cur.execute(f"{pg_sql} RETURNING id", params)
+            row = cur.fetchone()
+            return _PgCursorWrapper(cur, lastrowid=row["id"] if row else None)
+        cur.execute(pg_sql, params)
+        return _PgCursorWrapper(cur)
+
+    def executemany(self, sql: str, seq_of_params: Any):
+        pg_sql = self._translate(sql)
+        cur = self._conn.cursor(row_factory=dict_row)
+        cur.executemany(pg_sql, seq_of_params)
+        return _PgCursorWrapper(cur)
+
+    def commit(self) -> None:
+        self._conn.commit()
+
+    def close(self) -> None:
+        self._conn.close()
+
+    def __enter__(self):
+        return self
+
+    def __exit__(self, exc_type, exc_val, exc_tb):
+        if exc_type is None:
+            self._conn.commit()
+        else:
+            self._conn.rollback()
+        self._conn.close()
+
+
+def get_connection():
+    if USE_POSTGRES:
+        if not HAS_PSYCOPG:
+            raise RuntimeError("psycopg is required when DATABASE_URL is set.")
+        conn = psycopg.connect(DATABASE_URL, row_factory=dict_row)
+        return _PgConnectionWrapper(conn)
+
     conn = sqlite3.connect(DB_PATH)
     conn.row_factory = sqlite3.Row
     conn.execute("PRAGMA foreign_keys = ON;")
     return conn
 
 
-def seed_grade_scale_for_user(conn: sqlite3.Connection, user_id: int) -> None:
-    count = conn.execute(
-        "SELECT COUNT(*) FROM grade_scale WHERE user_id = ?", (user_id,)
-    ).fetchone()[0]
-    if count == 0:
+def seed_grade_scale_for_user(conn, user_id: int) -> None:
+    row = conn.execute(
+        "SELECT COUNT(*) AS cnt FROM grade_scale WHERE user_id = ?", (user_id,)
+    ).fetchone()
+    if int(row["cnt"]) == 0:
         conn.executemany(
             """
             INSERT INTO grade_scale (user_id, label, points, sort_order)
@@ -36,7 +124,84 @@ def seed_grade_scale_for_user(conn: sqlite3.Connection, user_id: int) -> None:
         )
 
 
+POSTGRES_STATEMENTS = [
+    """
+    CREATE TABLE IF NOT EXISTS users (
+        id SERIAL PRIMARY KEY,
+        google_sub TEXT UNIQUE,
+        email TEXT NOT NULL UNIQUE,
+        name TEXT NOT NULL,
+        avatar_url TEXT DEFAULT '',
+        college TEXT DEFAULT '',
+        department TEXT DEFAULT '',
+        semester TEXT DEFAULT '',
+        roll_number TEXT DEFAULT '',
+        created_at TIMESTAMP NOT NULL DEFAULT CURRENT_TIMESTAMP
+    )
+    """,
+    """
+    CREATE TABLE IF NOT EXISTS subjects (
+        id SERIAL PRIMARY KEY,
+        user_id INTEGER NOT NULL REFERENCES users(id) ON DELETE CASCADE,
+        name TEXT NOT NULL,
+        credits DOUBLE PRECISION NOT NULL DEFAULT 3.0,
+        target_pct DOUBLE PRECISION NOT NULL DEFAULT 75.0,
+        expected_grade TEXT,
+        created_at TIMESTAMP NOT NULL DEFAULT CURRENT_TIMESTAMP,
+        UNIQUE(user_id, name)
+    )
+    """,
+    """
+    CREATE TABLE IF NOT EXISTS timetable_slots (
+        id SERIAL PRIMARY KEY,
+        user_id INTEGER NOT NULL REFERENCES users(id) ON DELETE CASCADE,
+        subject_id INTEGER NOT NULL REFERENCES subjects(id) ON DELETE CASCADE,
+        day_of_week INTEGER NOT NULL CHECK (day_of_week BETWEEN 0 AND 6),
+        start_time TEXT NOT NULL,
+        class_weight INTEGER NOT NULL DEFAULT 1 CHECK (class_weight >= 1)
+    )
+    """,
+    """
+    CREATE TABLE IF NOT EXISTS attendance_logs (
+        id SERIAL PRIMARY KEY,
+        user_id INTEGER NOT NULL REFERENCES users(id) ON DELETE CASCADE,
+        subject_id INTEGER NOT NULL REFERENCES subjects(id) ON DELETE CASCADE,
+        log_date TEXT NOT NULL,
+        status TEXT NOT NULL CHECK (status IN ('attended', 'missed')),
+        weight INTEGER NOT NULL DEFAULT 1 CHECK (weight >= 1),
+        created_at TIMESTAMP NOT NULL DEFAULT CURRENT_TIMESTAMP
+    )
+    """,
+    """
+    CREATE TABLE IF NOT EXISTS grade_scale (
+        id SERIAL PRIMARY KEY,
+        user_id INTEGER NOT NULL REFERENCES users(id) ON DELETE CASCADE,
+        label TEXT NOT NULL,
+        points DOUBLE PRECISION NOT NULL,
+        sort_order INTEGER NOT NULL DEFAULT 0,
+        UNIQUE(user_id, label)
+    )
+    """,
+    """
+    CREATE TABLE IF NOT EXISTS past_semesters (
+        id SERIAL PRIMARY KEY,
+        user_id INTEGER NOT NULL REFERENCES users(id) ON DELETE CASCADE,
+        semester_name TEXT NOT NULL,
+        credits DOUBLE PRECISION NOT NULL,
+        sgpa DOUBLE PRECISION NOT NULL
+    )
+    """,
+]
+
+
 def init_db() -> None:
+    if USE_POSTGRES:
+        with get_connection() as conn:
+            for stmt in POSTGRES_STATEMENTS:
+                conn.execute(stmt)
+            conn.commit()
+        return
+
     with get_connection() as conn:
         conn.executescript(
             """
@@ -113,12 +278,5 @@ def init_db() -> None:
 
 if __name__ == "__main__":
     init_db()
-    with get_connection() as conn:
-        tables = [
-            row["name"]
-            for row in conn.execute(
-                "SELECT name FROM sqlite_master WHERE type='table' AND name NOT LIKE 'sqlite_%' ORDER BY name"
-            ).fetchall()
-        ]
-    print(f"v2 Database ready at: {DB_PATH}")
-    print("Tables:", tables)
+    mode = "PostgreSQL (Cloud)" if USE_POSTGRES else f"SQLite ({DB_PATH})"
+    print(f"Database initialized cleanly using: {mode}")
