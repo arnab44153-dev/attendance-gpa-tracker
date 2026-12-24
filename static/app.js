@@ -2,6 +2,55 @@ const API = "/api";
 const DAY_SHORT = ["Mon", "Tue", "Wed", "Thu", "Fri", "Sat", "Sun"];
 const DAY_FULL = ["Monday", "Tuesday", "Wednesday", "Thursday", "Friday", "Saturday", "Sunday"];
 
+// Inline hand-drawn v4.0 spot illustrations so CSS theme variables react live to Light/Dark wipe
+window.PT_EMPTY_SVGS = {
+  subjects: `<svg class="empty-spot-svg" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 120 88" fill="none" aria-hidden="true">
+    <ellipse cx="60" cy="76" rx="44" ry="7" fill="var(--text)" opacity="0.08"/>
+    <g transform="rotate(-4 60 44)">
+      <path d="M18,22 Q38,16 58,24 V66 Q38,58 18,64 Z" fill="var(--surface-2)" stroke="var(--text)" stroke-opacity="0.65" stroke-width="1.6" stroke-linejoin="round"/>
+      <path d="M102,22 Q82,16 62,24 V66 Q82,58 102,64 Z" fill="var(--surface)" stroke="var(--text)" stroke-opacity="0.65" stroke-width="1.6" stroke-linejoin="round"/>
+      <line x1="60" y1="22" x2="60" y2="66" stroke="var(--primary)" stroke-width="1.8" stroke-linecap="round"/>
+      <line x1="27" y1="34" x2="49" y2="36" stroke="var(--muted)" stroke-opacity="0.55" stroke-width="1.4" stroke-linecap="round"/>
+      <line x1="27" y1="44" x2="47" y2="46" stroke="var(--muted)" stroke-opacity="0.45" stroke-width="1.4" stroke-linecap="round"/>
+      <line x1="71" y1="36" x2="92" y2="33" stroke="var(--safe)" stroke-width="1.5" stroke-linecap="round"/>
+      <line x1="71" y1="46" x2="88" y2="43" stroke="var(--muted)" stroke-opacity="0.45" stroke-width="1.4" stroke-linecap="round"/>
+    </g>
+  </svg>`,
+  assignments: `<svg class="empty-spot-svg" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 120 88" fill="none" aria-hidden="true">
+    <ellipse cx="60" cy="76" rx="44" ry="7" fill="var(--text)" opacity="0.08"/>
+    <rect x="28" y="16" width="54" height="58" rx="6" fill="var(--surface)" stroke="var(--text)" stroke-opacity="0.65" stroke-width="1.6"/>
+    <rect x="44" y="11" width="22" height="9" rx="3" fill="var(--primary)" fill-opacity="0.72" stroke="var(--text)" stroke-opacity="0.55" stroke-width="1.4"/>
+    <rect x="37" y="30" width="8" height="8" rx="2" fill="var(--safe-soft)" stroke="var(--safe)" stroke-width="1.4"/>
+    <line x1="50" y1="34" x2="72" y2="34" stroke="var(--muted)" stroke-opacity="0.6" stroke-width="1.5" stroke-linecap="round"/>
+    <rect x="37" y="45" width="8" height="8" rx="2" fill="none" stroke="var(--muted)" stroke-width="1.4"/>
+    <line x1="50" y1="49" x2="68" y2="49" stroke="var(--muted)" stroke-opacity="0.5" stroke-width="1.5" stroke-linecap="round"/>
+    <rect x="37" y="60" width="8" height="8" rx="2" fill="none" stroke="var(--muted)" stroke-width="1.4"/>
+    <line x1="50" y1="64" x2="64" y2="64" stroke="var(--muted)" stroke-opacity="0.4" stroke-width="1.5" stroke-linecap="round"/>
+    <g transform="translate(76, 46) rotate(-32)">
+      <path d="M0,6 L28,6 L34,9 L28,12 L0,12 Z" fill="var(--surface-2)" stroke="var(--text)" stroke-opacity="0.7" stroke-width="1.4" stroke-linejoin="round"/>
+      <line x1="8" y1="6" x2="8" y2="12" stroke="var(--primary)" stroke-width="1.8"/>
+    </g>
+  </svg>`,
+  timeline: `<svg class="empty-spot-svg" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 120 88" fill="none" aria-hidden="true">
+    <ellipse cx="60" cy="76" rx="44" ry="7" fill="var(--text)" opacity="0.08"/>
+    <g transform="rotate(3 60 44)">
+      <rect x="26" y="20" width="68" height="52" rx="7" fill="var(--surface)" stroke="var(--text)" stroke-opacity="0.65" stroke-width="1.6"/>
+      <path d="M26,27 A7,7 0 0 1 33,20 H87 A7,7 0 0 1 94,27 V34 H26 Z" fill="var(--primary)" fill-opacity="0.3"/>
+      <line x1="26" y1="34" x2="94" y2="34" stroke="var(--text)" stroke-opacity="0.4" stroke-width="1.4"/>
+      <rect x="40" y="14" width="6" height="12" rx="3" fill="var(--surface-2)" stroke="var(--text)" stroke-opacity="0.65" stroke-width="1.4"/>
+      <rect x="74" y="14" width="6" height="12" rx="3" fill="var(--surface-2)" stroke="var(--text)" stroke-opacity="0.65" stroke-width="1.4"/>
+      <circle cx="42" cy="46" r="2.5" fill="var(--muted)" opacity="0.5"/>
+      <circle cx="54" cy="46" r="2.5" fill="var(--muted)" opacity="0.5"/>
+      <circle cx="66" cy="46" r="4" fill="var(--safe)"/>
+      <circle cx="78" cy="46" r="2.5" fill="var(--muted)" opacity="0.5"/>
+      <circle cx="42" cy="58" r="2.5" fill="var(--muted)" opacity="0.5"/>
+      <circle cx="54" cy="58" r="2.5" fill="var(--muted)" opacity="0.5"/>
+      <circle cx="66" cy="58" r="2.5" fill="var(--muted)" opacity="0.5"/>
+      <circle cx="78" cy="58" r="2.5" fill="var(--primary)" opacity="0.72"/>
+    </g>
+  </svg>`,
+};
+
 function formatLocalIsoDate(d) {
   const pad = (n) => String(n).padStart(2, "0");
   return `${d.getFullYear()}-${pad(d.getMonth() + 1)}-${pad(d.getDate())}`;
@@ -262,6 +311,7 @@ function renderSubjectAttendanceCard(subjects) {
   if (subjects.length === 0) {
     listEl.innerHTML = `
       <div class="empty-box-compact">
+        ${window.PT_EMPTY_SVGS.subjects}
         <span>No subjects added yet.</span>
         <button type="button" class="btn btn-primary btn-sm" onclick="openSubjectModal(null)">+ Add Subject</button>
       </div>
@@ -406,6 +456,7 @@ function renderTodayTimelineContent(classes, freePeriods, todayIso) {
   if (classes.length === 0) {
     timelineEl.innerHTML = `
       <div class="empty-box-compact">
+        ${window.PT_EMPTY_SVGS.timeline}
         <span>No classes scheduled for this day.</span>
         <button type="button" class="btn btn-secondary btn-sm" onclick="openAddTimetableModal()">+ Add Timetable Slot</button>
       </div>
@@ -688,6 +739,7 @@ async function loadTodayView() {
     if (data.classes.length === 0) {
       container.innerHTML = `
         <div class="empty-box">
+          ${window.PT_EMPTY_SVGS.timeline}
           <span>No classes scheduled for this day.</span>
           <button type="button" class="btn btn-primary btn-sm" onclick="openAddTimetableModal()">+ Add Timetable Slot</button>
         </div>

@@ -1,0 +1,845 @@
+/*
+  PulseTrack v4.0 — Authenticated Dashboard Design & Motion Parity
+  Layered cleanly over static/styles.css (zero breakage to existing routes or IDs).
+  Matches /login warm studio palettes, Dark Mode Wipe, Liquid Cursor Reveal,
+  full-width 90-Day Heatmap, opposite-mode pills, card bloom, empty SVGs,
+  and 5-beat post-login cinematic reveal.
+*/
+
+@font-face {
+  font-family: "Unibody 8";
+  src: url("/static/assets/logo_kit/fonts/Unibody%208%20Regular.ttf") format("truetype");
+  font-weight: 400;
+  font-style: normal;
+  font-display: swap;
+}
+
+/* ============================================================
+   1. UNIFIED v4.0 BALANCED PALETTES (Zero Neon, Zero Dead Black)
+   ============================================================ */
+:root {
+  --bg: #181513;
+  --surface: #241F1C;
+  --surface-2: #2E2824;
+
+  --border: #3A332D;
+  --border-strong: #4D443C;
+
+  --text: #EDE8E0;
+  --muted: #A69D91;
+
+  --primary: #E5A95C;
+  --primary-text: #181513;
+
+  --safe: #7BC09D;
+  --warning: #E5A95C;
+  --danger: #E07A5F;
+  --info: #79A9C9;
+
+  --heat-0: #29231F;
+  --heat-1: #364B3E;
+  --heat-2: #4A6F58;
+  --heat-3: #639677;
+  --heat-4: #7BC09D;
+
+  --primary-soft: rgba(229, 169, 92, 0.14);
+  --primary-border: rgba(229, 169, 92, 0.42);
+  --safe-soft: rgba(123, 192, 157, 0.14);
+  --safe-border: rgba(123, 192, 157, 0.42);
+  --warning-soft: rgba(229, 169, 92, 0.14);
+  --warning-border: rgba(229, 169, 92, 0.42);
+  --danger-soft: rgba(224, 122, 95, 0.14);
+  --danger-border: rgba(224, 122, 95, 0.42);
+  --info-soft: rgba(121, 169, 201, 0.14);
+  --info-border: rgba(121, 169, 201, 0.42);
+
+  --topbar-bg: rgba(24, 21, 19, 0.84);
+  --ease-expo: cubic-bezier(0.16, 1, 0.3, 1);
+  --ease-spring: cubic-bezier(0.34, 1.56, 0.64, 1);
+  --card-bloom: rgba(229, 169, 92, 0.18);
+  --shadow-float: 0 18px 46px rgba(0, 0, 0, 0.48);
+}
+
+[data-theme="light"] {
+  --bg: #F3ECE1;
+  --surface: #FAF6EF;
+  --surface-2: #EAE1D3;
+
+  --border: #DDD2C2;
+  --border-strong: #C9BAAA;
+
+  --text: #241F1C;
+  --muted: #5A4F46;
+
+  --primary: #D96B43;
+  --primary-text: #FAF6EF;
+
+  --safe: #4D8B6F;
+  --warning: #D4943A;
+  --danger: #C95344;
+  --info: #3D7A9E;
+
+  --heat-0: #E6DDD0;
+  --heat-1: #C2DFD0;
+  --heat-2: #8CC1A6;
+  --heat-3: #62A384;
+  --heat-4: #4D8B6F;
+
+  --primary-soft: rgba(217, 107, 67, 0.12);
+  --primary-border: rgba(217, 107, 67, 0.38);
+  --safe-soft: rgba(77, 139, 111, 0.12);
+  --safe-border: rgba(77, 139, 111, 0.38);
+  --warning-soft: rgba(212, 148, 58, 0.13);
+  --warning-border: rgba(212, 148, 58, 0.38);
+  --danger-soft: rgba(201, 83, 68, 0.11);
+  --danger-border: rgba(201, 83, 68, 0.34);
+  --info-soft: rgba(61, 122, 158, 0.12);
+  --info-border: rgba(61, 122, 158, 0.36);
+
+  --topbar-bg: rgba(243, 236, 225, 0.86);
+  --card-bloom: rgba(84, 70, 56, 0.18);
+  --shadow-card: 0 2px 8px rgba(36, 31, 28, 0.05);
+  --shadow-float: 0 18px 42px rgba(36, 31, 28, 0.16);
+}
+
+/* ============================================================
+   2. CALM LIVING STUDIO ATMOSPHERE (Low-Opacity, Zero Clutter)
+   ============================================================ */
+body {
+  background-color: var(--bg);
+  background-image:
+    radial-gradient(ellipse at 22% 8%, var(--primary-soft) 0%, transparent 48%),
+    radial-gradient(ellipse at 82% 24%, var(--safe-soft) 0%, transparent 52%);
+  background-attachment: fixed;
+}
+
+#dash-dotgrid-canvas {
+  position: fixed;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  pointer-events: none;
+  z-index: 0;
+}
+
+.dash-vanta-bg {
+  position: fixed;
+  inset: 0;
+  pointer-events: none;
+  z-index: 0;
+  opacity: 0.14;
+}
+
+#dash-dust-canvas {
+  position: fixed;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  pointer-events: none;
+  z-index: 1;
+  opacity: 0.72;
+}
+
+.dash-vignette {
+  position: fixed;
+  inset: 0;
+  pointer-events: none;
+  z-index: 1;
+  background: radial-gradient(ellipse at 50% 45%, transparent 60%, rgba(0, 0, 0, 0.22) 100%);
+}
+[data-theme="light"] .dash-vignette {
+  background: radial-gradient(ellipse at 50% 45%, transparent 64%, rgba(36, 31, 28, 0.07) 100%);
+}
+
+.topnav,
+.app-shell,
+.site-footer {
+  position: relative;
+  z-index: 5;
+}
+
+.topnav {
+  position: sticky;
+  z-index: 50;
+  background: var(--topbar-bg);
+  backdrop-filter: blur(14px);
+  border-bottom: 1px solid var(--border);
+}
+
+/* Hide legacy v3.1 hollow ring cursor — replaced by full v4.0 Liquid Cursor */
+.pt-cursor-ring { display: none !important; }
+
+@media (hover: hover) and (pointer: fine) {
+  body.dash-has-cursor,
+  body.dash-has-cursor a,
+  body.dash-has-cursor button,
+  body.dash-has-cursor [role="tab"],
+  body.dash-has-cursor .hm-cell {
+    cursor: none !important;
+  }
+  body.dash-has-cursor input[type="text"],
+  body.dash-has-cursor input[type="number"],
+  body.dash-has-cursor input[type="date"],
+  body.dash-has-cursor input[type="search"],
+  body.dash-has-cursor input[type="email"],
+  body.dash-has-cursor textarea,
+  body.dash-has-cursor select {
+    cursor: text !important;
+  }
+}
+
+/* ============================================================
+   3. TOPNAV: v4.0 BRAND GLOW, SLIDING TAB PILL & THEME TOGGLE
+   ============================================================ */
+.brand-mark {
+  overflow: hidden;
+  padding: 2px;
+  background: transparent;
+  border-color: transparent;
+  transition: transform 280ms var(--ease-spring), box-shadow 280ms ease;
+}
+.brand-btn:hover .brand-mark {
+  transform: scale(1.06);
+  box-shadow: 0 0 0 4px var(--primary-soft);
+}
+
+.brand-title {
+  font-family: "Unibody 8", monospace !important;
+  letter-spacing: 0.04em;
+}
+
+.tabs {
+  position: relative;
+}
+
+.nav-active-pill {
+  position: absolute;
+  top: 4px;
+  bottom: 4px;
+  left: 0;
+  width: 0;
+  border-radius: 10px;
+  background: var(--primary-soft);
+  border: 1px solid var(--primary-border);
+  z-index: 0;
+  pointer-events: none;
+  transition: transform 380ms var(--ease-expo), width 380ms var(--ease-expo), opacity 200ms ease;
+}
+
+.tabs .tab-btn {
+  position: relative;
+  z-index: 1;
+  background: transparent !important;
+  border-color: transparent !important;
+}
+
+.tabs .tab-btn.active {
+  color: var(--primary) !important;
+}
+
+.topnav-right {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+}
+
+.dash-theme-btn {
+  width: 36px;
+  height: 36px;
+  border-radius: 999px;
+  border: 1px solid var(--border-strong);
+  background: var(--surface);
+  color: var(--text);
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  transition: background 200ms ease, border-color 200ms ease, transform 240ms var(--ease-spring);
+}
+.dash-theme-btn:hover {
+  border-color: var(--primary);
+  background: var(--primary-soft);
+  transform: scale(1.06) rotate(-10deg);
+}
+.dash-theme-btn .icon-sun { display: none; }
+.dash-theme-btn .icon-moon { display: block; color: var(--primary); }
+[data-theme="light"] .dash-theme-btn .icon-sun { display: block; color: var(--primary); }
+[data-theme="light"] .dash-theme-btn .icon-moon { display: none; }
+
+/* View Transitions radial Dark Mode Wipe */
+::view-transition-old(root),
+::view-transition-new(root) { animation: none; mix-blend-mode: normal; }
+::view-transition-old(root) { z-index: 1; }
+::view-transition-new(root) { z-index: 9999; }
+
+.dash-theme-wipe {
+  position: fixed;
+  inset: 0;
+  z-index: 9998;
+  pointer-events: none;
+  opacity: 0;
+}
+.dash-theme-wipe.is-wiping {
+  opacity: 1;
+  animation: dashWipeExpand 620ms var(--ease-expo) forwards;
+}
+@keyframes dashWipeExpand {
+  0% { clip-path: circle(0px at var(--wx, 92%) var(--wy, 36px)); opacity: 0.96; }
+  75% { clip-path: circle(150vmax at var(--wx, 92%) var(--wy, 36px)); opacity: 0.9; }
+  100% { clip-path: circle(150vmax at var(--wx, 92%) var(--wy, 36px)); opacity: 0; }
+}
+
+.hdr-avatar.is-ink-impact {
+  animation: avatarImpact 540ms var(--ease-spring);
+}
+@keyframes avatarImpact {
+  0% { transform: scale(1); }
+  35% { transform: scale(1.32); box-shadow: 0 0 0 8px var(--primary-soft); }
+  100% { transform: scale(1); box-shadow: none; }
+}
+
+/* ============================================================
+   4. FULL-WIDTH 90-DAY HEATMAP (ELIMINATES EMPTY LEFT VOID!)
+   ============================================================ */
+.today-heatmap-full {
+  margin-top: 16px;
+  width: 100%;
+}
+
+/* Generous balanced bento grid */
+.today-bento {
+  align-items: start;
+}
+
+/* Tabular Unibody 8 Regular Numbers for KPI figures */
+.summary-tile-num,
+.hm-kpi-val,
+.subject-att-pct,
+.card-pct {
+  font-family: "Unibody 8", var(--font-numbers), monospace !important;
+  font-variant-numeric: tabular-nums;
+  letter-spacing: 0.03em;
+}
+.summary-tile-num {
+  font-size: 26px !important;
+}
+
+/* Greeting Letter Dodge + Editorial Entrance */
+.greeting-title {
+  font-family: "Unibody 8", var(--font-heading), monospace !important;
+  font-size: clamp(20px, 2.3vw, 28px) !important;
+  letter-spacing: 0.02em;
+  user-select: none;
+}
+.dash-dodge-char {
+  display: inline-block;
+  will-change: transform;
+  transition: color 200ms ease;
+}
+
+/* Heartbeat pulse on Day Streak icon */
+.tile-streak .summary-tile-icon svg {
+  animation: streakPulse 2.4s ease-in-out infinite;
+  color: var(--safe);
+}
+@keyframes streakPulse {
+  0%, 100% { transform: scale(1); opacity: 0.9; }
+  45% { transform: scale(1.12); opacity: 1; }
+}
+
+/* ============================================================
+   5. MARK 3 BENTO CARD HOVER LIFT, GLOW & AMBIENT SHADOW BLOOM
+   ============================================================ */
+.bento-card,
+.heatmap-card,
+#tab-subjects .card,
+#tab-assignments .card,
+.settings-card,
+.profile-hero-centered {
+  position: relative;
+  transition: transform 320ms var(--ease-expo), border-color 260ms ease, box-shadow 360ms var(--ease-expo);
+}
+
+.bento-card::before,
+.heatmap-card::before,
+#tab-subjects .card::before,
+#tab-assignments .card::before {
+  content: "";
+  position: absolute;
+  inset: 12px 10px -12px;
+  border-radius: 20px;
+  background: radial-gradient(ellipse at 50% 65%, var(--card-bloom), transparent 72%);
+  filter: blur(18px);
+  opacity: 0;
+  z-index: -1;
+  pointer-events: none;
+  transition: opacity 380ms var(--ease-expo), transform 380ms var(--ease-expo);
+}
+
+.bento-card:hover,
+.heatmap-card:hover,
+#tab-subjects .card:hover,
+#tab-assignments .card:hover {
+  transform: translateY(-4px);
+  border-color: var(--primary-border);
+  box-shadow: 0 22px 48px rgba(0, 0, 0, 0.2);
+}
+
+[data-theme="light"] .bento-card:hover,
+[data-theme="light"] .heatmap-card:hover,
+[data-theme="light"] #tab-subjects .card:hover,
+[data-theme="light"] #tab-assignments .card:hover {
+  box-shadow: 0 22px 46px rgba(36, 31, 28, 0.1);
+}
+
+.bento-card:hover::before,
+.heatmap-card:hover::before,
+#tab-subjects .card:hover::before,
+#tab-assignments .card:hover::before {
+  opacity: 1;
+}
+
+/* Bento staggered entrance after post-login reveal */
+body.dash-cards-reveal #tab-today .bento-card,
+body.dash-cards-reveal #tab-today .heatmap-card {
+  animation: dashCardWave 540ms var(--ease-expo) both;
+}
+body.dash-cards-reveal #tab-today .today-col:nth-child(2) .bento-card:nth-child(1) { animation-delay: 80ms; }
+body.dash-cards-reveal #tab-today .today-col:nth-child(1) .bento-card:nth-child(2) { animation-delay: 140ms; }
+body.dash-cards-reveal #tab-today .today-col:nth-child(2) .bento-card:nth-child(2) { animation-delay: 200ms; }
+body.dash-cards-reveal #tab-today .heatmap-card { animation-delay: 260ms; }
+
+@keyframes dashCardWave {
+  from { opacity: 0; transform: translateY(18px) scale(0.985); }
+  to { opacity: 1; transform: translateY(0) scale(1); }
+}
+
+/* ============================================================
+   6. MARK 2 OPPOSITE-MODE HOVER PILLS
+   ============================================================ */
+.date-pill,
+.version-pill,
+.link-btn,
+.btn-exc-holiday {
+  position: relative;
+  overflow: hidden;
+  z-index: 1;
+  transition: color 300ms var(--ease-expo), border-color 300ms ease, transform 240ms var(--ease-spring);
+}
+
+.date-pill,
+.version-pill,
+.link-btn {
+  padding: 4px 10px;
+  border-radius: 999px;
+  white-space: nowrap;
+  flex-shrink: 0;
+}
+
+.date-pill::before,
+.version-pill::before,
+.link-btn::before {
+  content: "";
+  position: absolute;
+  inset: 0;
+  background: var(--text);
+  transform: translateX(-102%);
+  transition: transform 340ms var(--ease-expo);
+  z-index: -1;
+}
+
+.date-pill:hover,
+.version-pill:hover,
+.link-btn:hover {
+  color: var(--bg) !important;
+  border-color: var(--text) !important;
+  text-decoration: none;
+  transform: translateY(-1px) scale(1.03);
+}
+
+.date-pill:hover::before,
+.version-pill:hover::before,
+.link-btn:hover::before {
+  transform: translateX(0);
+}
+
+/* ============================================================
+   7. EMPTY-STATE HAND-DRAWN SPOT ILLUSTRATIONS
+   ============================================================ */
+.empty-spot-svg {
+  width: 96px;
+  height: auto;
+  display: block;
+  margin: 0 auto 8px;
+  transition: transform 320ms var(--ease-spring);
+}
+.empty-box:hover .empty-spot-svg,
+.empty-box-compact:hover .empty-spot-svg {
+  transform: translateY(-4px) rotate(-3deg);
+}
+
+.empty-box,
+.empty-box-compact {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 10px;
+  text-align: center;
+}
+
+/* ============================================================
+   8. SIGNATURE PER-TAB ANIMATIONS & HEATMAP FLOATING TOOLTIP
+   ============================================================ */
+.hm-floating-tooltip {
+  position: fixed;
+  z-index: 300;
+  pointer-events: none;
+  padding: 6px 12px;
+  border-radius: 10px;
+  background: var(--text);
+  color: var(--bg);
+  font-family: "Share Tech Mono", monospace;
+  font-size: 11px;
+  letter-spacing: 0.02em;
+  box-shadow: var(--shadow-float);
+  transform: translate(-50%, -125%);
+  opacity: 0;
+  white-space: nowrap;
+  transition: opacity 150ms ease;
+}
+.hm-floating-tooltip.is-visible { opacity: 1; }
+
+.heatmap-grid .hm-cell {
+  transition: transform 160ms var(--ease-spring), filter 160ms ease;
+}
+
+/* Split-flap index-card transition on Timetable Day/Weekly switches */
+#tab-timetable .card-grid .card,
+#tab-timetable .weekly-grid .card {
+  animation: splitFlapIn 360ms var(--ease-expo) both;
+  transform-origin: top center;
+}
+#tab-timetable .card-grid .card:nth-child(2),
+#tab-timetable .weekly-grid .card:nth-child(2) { animation-delay: 40ms; }
+#tab-timetable .card-grid .card:nth-child(3),
+#tab-timetable .weekly-grid .card:nth-child(3) { animation-delay: 80ms; }
+#tab-timetable .card-grid .card:nth-child(4),
+#tab-timetable .weekly-grid .card:nth-child(4) { animation-delay: 120ms; }
+#tab-timetable .card-grid .card:nth-child(5),
+#tab-timetable .weekly-grid .card:nth-child(5) { animation-delay: 160ms; }
+#tab-timetable .weekly-grid .card:nth-child(6) { animation-delay: 200ms; }
+#tab-timetable .weekly-grid .card:nth-child(7) { animation-delay: 240ms; }
+@keyframes splitFlapIn {
+  from { opacity: 0; transform: perspective(700px) rotateX(-16deg) translateY(10px); }
+  to { opacity: 1; transform: perspective(700px) rotateX(0deg) translateY(0); }
+}
+
+/* Subtle kinetic bar transition on Subjects & Today Attendance */
+.progress-fill {
+  transition: width 640ms var(--ease-expo);
+}
+
+.footer-brand-name {
+  font-family: "Unibody 8", monospace !important;
+  letter-spacing: 0.03em;
+}
+.footer-link {
+  position: relative;
+  text-decoration: none !important;
+}
+.footer-link::after {
+  content: "";
+  position: absolute;
+  left: 0;
+  right: 0;
+  bottom: -2px;
+  height: 1.5px;
+  background: var(--primary);
+  transform: scaleX(0);
+  transform-origin: left center;
+  transition: transform 260ms var(--ease-expo);
+}
+.footer-link:hover::after {
+  transform: scaleX(1);
+}
+
+/* Paper-stamp bounce on holiday banners */
+.exc-holiday-banner {
+  animation: stampLand 360ms var(--ease-spring);
+}
+@keyframes stampLand {
+  0% { opacity: 0; transform: scale(1.06) rotate(-1.5deg); }
+  100% { opacity: 1; transform: scale(1) rotate(0deg); }
+}
+
+/* Smooth spring modal entrance */
+.modal-backdrop {
+  backdrop-filter: blur(8px);
+}
+.modal-box {
+  animation: modalSpring 300ms var(--ease-spring);
+}
+@keyframes modalSpring {
+  from { opacity: 0; transform: scale(0.94) translateY(10px); }
+  to { opacity: 1; transform: scale(1) translateY(0); }
+}
+
+/* Click sunlit particle burst container */
+.dash-spark-dot {
+  position: fixed;
+  width: 6px;
+  height: 6px;
+  border-radius: 999px;
+  pointer-events: none;
+  z-index: 250;
+  will-change: transform, opacity;
+}
+
+/* ============================================================
+   9. FULL v4.0 LIQUID CURSOR REVEAL (With Input I-Beam!)
+   ============================================================ */
+.dash-cursor {
+  position: fixed;
+  inset: 0;
+  z-index: 500;
+  pointer-events: none;
+  opacity: 0;
+  transition: opacity 180ms ease;
+}
+.dash-cursor.is-visible { opacity: 1; }
+
+.dash-goo-layer {
+  position: fixed;
+  inset: 0;
+  filter: url(#dash-liquid-goo);
+  pointer-events: none;
+}
+.dash-drop {
+  position: fixed;
+  top: 0;
+  left: 0;
+  border-radius: 999px;
+  background: var(--primary-soft);
+  will-change: transform;
+}
+.dash-drop-0 { width: 16px; height: 16px; background: var(--safe-soft); }
+.dash-drop-1 { width: 11px; height: 11px; }
+.dash-drop-2 { width: 7px; height: 7px; }
+
+.dash-cursor-shell {
+  position: fixed;
+  top: 0;
+  left: 0;
+  width: 28px;
+  height: 28px;
+  border-radius: 999px;
+  border: 1.5px solid var(--text);
+  background: transparent;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  will-change: transform;
+  transition: width 220ms var(--ease-spring), height 220ms var(--ease-spring), border-radius 200ms ease, border-color 200ms ease, background 200ms ease;
+}
+.dash-cursor-dot {
+  width: 5px;
+  height: 5px;
+  border-radius: 999px;
+  background: var(--primary);
+  transition: opacity 140ms ease;
+}
+
+.dash-cursor[data-state="magnet"] .dash-cursor-shell {
+  width: 42px;
+  height: 42px;
+  border-color: var(--primary);
+  background: var(--primary-soft);
+}
+.dash-cursor[data-state="precision"] .dash-cursor-shell {
+  width: 20px;
+  height: 20px;
+  border-color: var(--safe);
+  background: transparent;
+}
+.dash-cursor[data-state="text"] .dash-cursor-shell {
+  width: 3px;
+  height: 22px;
+  border-radius: 2px;
+  border: none;
+  background: var(--primary);
+}
+.dash-cursor[data-state="text"] .dash-cursor-dot,
+.dash-cursor[data-state="text"] .dash-goo-layer {
+  opacity: 0;
+}
+.dash-cursor.is-pressed .dash-cursor-shell {
+  width: 22px;
+  height: 22px;
+}
+
+/* ============================================================
+   10. ZERO-FLASH 5-BEAT POST-LOGIN CALLIGRAPHIC REVEAL OVERLAY
+   ============================================================ */
+body.is-intro-playing { overflow: hidden; }
+
+.pt-intro-overlay {
+  position: fixed;
+  inset: 0;
+  z-index: 900;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  pointer-events: auto;
+}
+
+.pt-intro-backdrop {
+  position: fixed;
+  inset: 0;
+  background: var(--bg);
+  opacity: 1;
+  transition: opacity 520ms var(--ease-expo);
+  z-index: 0;
+}
+
+.pt-intro-stage {
+  position: fixed;
+  inset: 0;
+  z-index: 1;
+  background: var(--surface);
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  /* Beat 1 starts as a compact framed card on top of the opaque theme backdrop */
+  clip-path: inset(30vh 33vw round 28px);
+  box-shadow: 0 34px 90px rgba(0, 0, 0, 0.36);
+  transition: clip-path 640ms var(--ease-expo), opacity 460ms ease, background 300ms ease;
+}
+
+.pt-intro-stage.is-expanded {
+  background: var(--bg);
+  clip-path: inset(0vh 0vw round 0px);
+}
+
+.pt-intro-logo-box {
+  width: 96px;
+  height: 96px;
+  padding: 14px;
+  border-radius: 26px;
+  background: var(--surface);
+  border: 1px solid var(--border-strong);
+  box-shadow: var(--shadow-float);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  transition: opacity 280ms ease, transform 420ms var(--ease-spring);
+}
+.pt-intro-logo-box.is-pulse {
+  transform: scale(1.1);
+}
+.pt-intro-logo-box img { width: 100%; height: 100%; }
+.pt-intro-logo-box.is-faded { opacity: 0; transform: scale(0.76); pointer-events: none; position: absolute; }
+
+.pt-intro-copy {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 8px;
+  opacity: 0;
+  transform: scale(0.97);
+  transition: opacity 320ms ease, transform 520ms var(--ease-expo);
+}
+.pt-intro-copy.is-visible { opacity: 1; transform: scale(1); }
+.pt-intro-copy.is-coalescing {
+  opacity: 0;
+  transform: scale(0.06);
+  filter: blur(8px);
+  transition: opacity 340ms ease, transform 360ms cubic-bezier(0.55, 0.06, 0.9, 0.45), filter 340ms ease;
+}
+
+.pt-intro-handwrite { width: min(820px, 92vw); height: auto; overflow: visible; }
+.pt-hw-text {
+  font-family: "Great Vibes", "Allura", cursive;
+  font-size: 98px;
+  font-weight: 400;
+  letter-spacing: 0.015em;
+}
+
+.pt-arc-speck {
+  position: fixed;
+  width: 8px;
+  height: 8px;
+  border-radius: 999px;
+  background: var(--primary);
+  pointer-events: none;
+  z-index: 909;
+  will-change: transform, opacity;
+}
+
+.pt-intro-motive {
+  font-family: "Rajdhani", sans-serif;
+  font-size: clamp(16px, 2vw, 21px);
+  font-weight: 500;
+  color: var(--muted);
+  letter-spacing: 0.02em;
+  opacity: 0;
+  transform: translateY(10px);
+  transition: opacity 480ms ease, transform 480ms var(--ease-expo);
+  text-align: center;
+  padding: 0 20px;
+}
+.pt-intro-motive.is-visible { opacity: 1; transform: translateY(0); }
+
+.pt-intro-skip {
+  position: fixed;
+  top: 22px;
+  right: 24px;
+  background: var(--surface);
+  border: 1px solid var(--border-strong);
+  color: var(--text);
+  font-family: "Share Tech Mono", monospace;
+  font-size: 11px;
+  letter-spacing: 0.1em;
+  text-transform: uppercase;
+  padding: 6px 12px;
+  border-radius: 999px;
+  cursor: pointer;
+}
+
+.pt-ink-drop {
+  position: fixed;
+  width: 24px;
+  height: 24px;
+  border-radius: 999px;
+  background: radial-gradient(circle at 35% 30%, #FFE4B3 0%, var(--primary) 55%, var(--text) 100%);
+  box-shadow: 0 10px 26px rgba(0, 0, 0, 0.32);
+  opacity: 0;
+  pointer-events: none;
+  z-index: 910;
+  transform: translate(-50%, -50%) scale(0.4);
+  transition: opacity 180ms ease, transform 240ms var(--ease-spring);
+}
+.pt-ink-drop.is-visible { opacity: 1; transform: translate(-50%, -50%) scale(1.1); }
+
+.pt-ink-bloom {
+  position: fixed;
+  inset: 0;
+  pointer-events: none;
+  z-index: 905;
+  background: radial-gradient(circle at var(--bx, 94%) var(--by, 34px), var(--primary-soft) 0%, transparent 65%);
+  clip-path: circle(0px at var(--bx, 94%) var(--by, 34px));
+  opacity: 0;
+}
+.pt-ink-bloom.is-blooming {
+  opacity: 1;
+  animation: ptInkBloomOut 560ms var(--ease-expo) forwards;
+}
+@keyframes ptInkBloomOut {
+  0% { clip-path: circle(0px at var(--bx) var(--by)); opacity: 0.9; }
+  100% { clip-path: circle(150vmax at var(--bx) var(--by)); opacity: 0; }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  #dash-dust-canvas, .dash-vanta-bg, .dash-cursor, .pt-intro-overlay { display: none !important; }
+  .dash-theme-wipe { display: none !important; }
+  .bento-card, .heatmap-card, .card { animation: none !important; transition: none !important; }
+}

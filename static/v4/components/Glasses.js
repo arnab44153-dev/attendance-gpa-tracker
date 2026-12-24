@@ -41,14 +41,16 @@ export function createGlasses({ svgLayer, manager }) {
 
   svgLayer.appendChild(group);
 
-  group.addEventListener("mouseenter", () => {
+  const onLeave = () => {
+    group.classList.remove("is-hover");
+    manager.clearHovered("glasses");
+  };
+  group.addEventListener("pointerenter", () => {
     group.classList.add("is-hover");
     manager.setHovered("glasses", "interactive");
   });
-  group.addEventListener("mouseleave", () => {
-    group.classList.remove("is-hover");
-    manager.clearHovered("glasses");
-  });
+  group.addEventListener("pointerleave", onLeave);
+  group.addEventListener("pointercancel", onLeave);
   group.addEventListener("click", (e) => {
     e.stopPropagation();
     focused = !focused;

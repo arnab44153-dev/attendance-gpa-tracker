@@ -3,25 +3,80 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>PulseTrack — Attendance, Timetable &amp; Academic Workspace</title>
+  <title>PulseTrack v4.0 — Attendance, Timetable &amp; Academic Workspace</title>
+  <!-- Synchronous Frame-0 Intro Lock: prevents any millisecond flash of dashboard before post-login reveal -->
+  <script>
+    (function () {
+      try {
+        var params = new URLSearchParams(window.location.search);
+        var hasFlag = sessionStorage.getItem("pt_post_login_intro") === "1";
+        var seen = sessionStorage.getItem("pulsetrack_v4_intro_seen") === "1";
+        var fromLogin = document.referrer && document.referrer.indexOf("/login") !== -1 && !seen;
+        var preview = params.get("intro") === "1";
+        var prefersReduced = window.matchMedia && window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+        if (!prefersReduced && (hasFlag || fromLogin || preview)) {
+          document.documentElement.classList.add("pt-intro-lock");
+          sessionStorage.setItem("pt_post_login_intro", "1");
+          if (preview) {
+            params.delete("intro");
+            var clean = window.location.pathname + (params.toString() ? "?" + params.toString() : "") + window.location.hash;
+            window.history.replaceState({}, "", clean);
+          }
+        }
+      } catch (e) {}
+    })();
+  </script>
+  <style>
+    /* Critical Frame-0 opaque curtain — blocks 100% of dashboard paint while pt-intro-lock is active */
+    html.pt-intro-lock,
+    html.pt-intro-lock body {
+      background: #181513 !important;
+      overflow: hidden !important;
+    }
+    html.pt-intro-lock[data-theme="light"],
+    html.pt-intro-lock[data-theme="light"] body {
+      background: #F3ECE1 !important;
+    }
+    html.pt-intro-lock #dashboard-shell {
+      opacity: 0 !important;
+      visibility: hidden !important;
+      pointer-events: none !important;
+    }
+    #dashboard-shell {
+      transition: opacity 420ms cubic-bezier(0.16, 1, 0.3, 1);
+    }
+  </style>
+  <link rel="icon" type="image/svg+xml" href="/static/assets/logo_kit/favicon.svg" />
   <link rel="stylesheet" href="/static/fonts.css" />
+  <link rel="stylesheet" href="https://unpkg.com/lenis@1.1.18/dist/lenis.css" />
   <link rel="stylesheet" href="/static/styles.css" />
+  <link rel="stylesheet" href="/static/dashboard/v4-dashboard.css" />
   <script src="/static/theme.js"></script>
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r134/three.min.js" defer></script>
+  <script src="https://cdn.jsdelivr.net/npm/vanta@0.5.24/dist/vanta.fog.min.js" defer></script>
+  <script src="https://cdn.jsdelivr.net/npm/gsap@3.12.5/dist/gsap.min.js" defer></script>
+  <script src="https://unpkg.com/lenis@1.1.18/dist/lenis.min.js" defer></script>
 </head>
 <body>
+  <!-- Calm v4.0 Studio Atmosphere (repelling dot-grid, subtle WebGL mist, dust motes, vignette, wipe layer) -->
+  <canvas id="dash-dotgrid-canvas" aria-hidden="true"></canvas>
+  <div id="dash-vanta-bg" class="dash-vanta-bg" aria-hidden="true"></div>
+  <canvas id="dash-dust-canvas" aria-hidden="true"></canvas>
+  <div class="dash-vignette" aria-hidden="true"></div>
+  <div id="dash-theme-wipe" class="dash-theme-wipe" aria-hidden="true"></div>
+
+  <div id="dashboard-shell">
   <a class="skip-link" href="#main-content">Skip to main content</a>
 
   <header class="topnav" role="banner">
     <div class="topnav-inner">
-      <!-- LEFT: Brand mark + Unibody title + v3.2 pill -->
+      <!-- LEFT: Brand mark + Unibody title + v4.0 pill -->
       <button type="button" class="brand-btn" data-go-tab="today" aria-label="PulseTrack home">
         <span class="brand-mark" aria-hidden="true">
-          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
-            <polyline points="2 12 6.5 12 9.5 4.5 14 19.5 17 12 22 12"></polyline>
-          </svg>
+          <img src="/static/assets/logo_kit/pulse-core-mark-transparent.svg" alt="" style="width:100%;height:100%;display:block;" />
         </span>
         <span class="brand-title">PulseTrack</span>
-        <span class="version-pill">v3.3</span>
+        <span class="version-pill">v4.0</span>
       </button>
 
       <!-- CENTER: Horizontal navigation tabs -->
@@ -45,8 +100,17 @@
         </button>
       </nav>
 
-      <!-- RIGHT: Short First Name immediately left of circular avatar -->
+      <!-- RIGHT: Light/Dark Mode Wipe toggle + Short First Name immediately left of circular avatar -->
       <div class="topnav-right">
+        <button type="button" id="dash-theme-toggle" class="dash-theme-btn" aria-label="Toggle Light and Dark Mode" title="Switch Light / Dark Mode">
+          <svg class="icon-moon" viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+            <path d="M21 12.79A9 9 0 1 1 11.21 3 7 7 0 0 0 21 12.79z"></path>
+          </svg>
+          <svg class="icon-sun" viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+            <circle cx="12" cy="12" r="4"></circle>
+            <path d="M12 2v2M12 20v2M4.93 4.93l1.41 1.41M17.66 17.66l1.41 1.41M2 12h2M20 12h2M6.34 17.66l-1.41 1.41M19.07 4.93l-1.41 1.41"></path>
+          </svg>
+        </button>
         <button type="button" class="profile-pill tab-btn-profile" id="hdr-profile-btn" data-tab="profile" aria-label="Open profile">
           <span class="profile-pill-name" id="hdr-user-name">Student</span>
           <span class="hdr-avatar" id="hdr-avatar" aria-hidden="true">ST</span>
@@ -147,17 +211,18 @@
               <div class="empty-box-compact">Loading timeline...</div>
             </div>
           </article>
-
-          <section id="academic-heatmap-section" class="heatmap-card" aria-label="90-day academic consistency heatmap">
-            <div class="heatmap-header">
-              <div>
-                <h2 class="heatmap-title">90-Day Academic Consistency</h2>
-                <p class="heatmap-subtitle">Loading actual activity history...</p>
-              </div>
-            </div>
-          </section>
         </div>
       </div>
+
+      <!-- Full-width 90-Day Academic Consistency Heatmap (eliminates empty left void) -->
+      <section id="academic-heatmap-section" class="heatmap-card today-heatmap-full" aria-label="90-day academic consistency heatmap">
+        <div class="heatmap-header">
+          <div>
+            <h2 class="heatmap-title">90-Day Academic Consistency</h2>
+            <p class="heatmap-subtitle">Loading actual activity history...</p>
+          </div>
+        </div>
+      </section>
     </section>
 
     <!-- ==================== TIMETABLE TAB ==================== -->
@@ -231,12 +296,10 @@
       <div class="footer-brand">
         <div class="footer-brand-row">
           <span class="brand-mark" style="width:28px;height:28px;border-radius:8px;" aria-hidden="true">
-            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" style="width:15px;height:15px;">
-              <polyline points="2 12 6.5 12 9.5 4.5 14 19.5 17 12 22 12"></polyline>
-            </svg>
+            <img src="/static/assets/logo_kit/pulse-core-mark-transparent.svg" alt="" style="width:100%;height:100%;display:block;" />
           </span>
           <span class="footer-brand-name">PulseTrack</span>
-          <span class="version-pill">v3.3</span>
+          <span class="version-pill">v4.0</span>
         </div>
         <p class="footer-desc">
           A student productivity workspace for subject-level attendance buffers, smart timetables, assignment tracking, and academic consistency streaks.
@@ -271,11 +334,12 @@
     </div>
     <div class="footer-bottom">
       <span>&copy; 2026 PulseTrack &middot; Created by Arnab Mahato</span>
-      <span>Version 3.3 &middot; Espresso &amp; Sand / Nordic Mist</span>
+      <span>Version 4.0 &middot; Night Studio / Warm Parchment</span>
     </div>
   </footer>
+  </div><!-- /#dashboard-shell -->
 
-  <div id="modal-root" class="modal-backdrop hidden" role="dialog" aria-modal="true"></div>
+  <div id="modal-root" class="modal-backdrop hidden" role="dialog" aria-modal="true" data-lenis-prevent></div>
   <div id="toast" class="toast hidden" role="status" aria-live="polite"></div>
 
   <script src="/static/legal.js"></script>
@@ -285,5 +349,7 @@
   <script src="/static/assignments.js"></script>
   <script src="/static/heatmap.js"></script>
   <script src="/static/exceptions.js"></script>
+  <script src="/static/dashboard/v4-intro.js"></script>
+  <script src="/static/dashboard/v4-dashboard.js"></script>
 </body>
 </html>

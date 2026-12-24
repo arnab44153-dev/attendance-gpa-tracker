@@ -85,14 +85,14 @@ function _renderSettingsSubTab(u) {
           >
             <div class="theme-option-top">
               <span class="theme-dots" aria-hidden="true">
-                <span class="theme-dot" style="background:#161412;"></span>
-                <span class="theme-dot" style="background:#211E1B;"></span>
-                <span class="theme-dot" style="background:#C89B6E;"></span>
+                <span class="theme-dot" style="background:#181513;"></span>
+                <span class="theme-dot" style="background:#241F1C;"></span>
+                <span class="theme-dot" style="background:#E5A95C;"></span>
               </span>
               <span class="badge ${isDark ? "primary" : "neutral"}">${isDark ? "Active" : "Dark"}</span>
             </div>
-            <div class="theme-option-title">Dark Mode — Espresso &amp; Sand</div>
-            <div class="theme-option-desc">Warm charcoal surfaces with sand ochre accents.</div>
+            <div class="theme-option-title">Dark Mode — Night Studio</div>
+            <div class="theme-option-desc">Warm espresso surfaces with amber gold and sage mint accents.</div>
           </button>
 
           <button
@@ -104,14 +104,14 @@ function _renderSettingsSubTab(u) {
           >
             <div class="theme-option-top">
               <span class="theme-dots" aria-hidden="true">
-                <span class="theme-dot" style="background:#F4F6F8;"></span>
-                <span class="theme-dot" style="background:#FFFFFF;"></span>
-                <span class="theme-dot" style="background:#3B6E9C;"></span>
+                <span class="theme-dot" style="background:#F3ECE1;"></span>
+                <span class="theme-dot" style="background:#FAF6EF;"></span>
+                <span class="theme-dot" style="background:#D96B43;"></span>
               </span>
               <span class="badge ${!isDark ? "primary" : "neutral"}">${!isDark ? "Active" : "Light"}</span>
             </div>
-            <div class="theme-option-title">Light Mode — Nordic Mist</div>
-            <div class="theme-option-desc">Cool alabaster surfaces with steel denim accents.</div>
+            <div class="theme-option-title">Light Mode — Warm Parchment</div>
+            <div class="theme-option-desc">Soft parchment surfaces with terracotta coral and botanical sage accents.</div>
           </button>
         </div>
       </div>
@@ -393,10 +393,12 @@ function _bindProfileEvents(u) {
   container.querySelectorAll("[data-set-theme]").forEach((card) => {
     card.addEventListener("click", () => {
       const theme = card.getAttribute("data-set-theme");
-      if (window.PulseTrackTheme) {
+      if (typeof window.PulseTrackThemeWipe === "function") {
+        window.PulseTrackThemeWipe(theme, card);
+      } else if (window.PulseTrackTheme) {
         window.PulseTrackTheme.set(theme);
       }
-      _paintProfileWorkspace(u);
+      setTimeout(() => _paintProfileWorkspace(u), 240);
     });
   });
 

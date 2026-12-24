@@ -11,6 +11,7 @@ async function renderSubjectsView() {
   if (cachedSubjects.length === 0) {
     container.innerHTML = `
       <div class="empty-box">
+        ${window.PT_EMPTY_SVGS ? window.PT_EMPTY_SVGS.subjects : ""}
         <span>No subjects yet. Add your first subject to track attendance and target thresholds.</span>
         <button type="button" class="btn btn-primary btn-sm" onclick="openSubjectModal(null)">+ Add Subject</button>
       </div>

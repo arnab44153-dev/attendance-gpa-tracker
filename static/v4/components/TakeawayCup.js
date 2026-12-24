@@ -32,14 +32,16 @@ export function createTakeawayCup({ svgLayer, manager }) {
 
   svgLayer.appendChild(group);
 
-  group.addEventListener("mouseenter", () => {
+  const onLeave = () => {
+    group.classList.remove("is-hover", "is-tilting");
+    manager.clearHovered("takeaway-cup");
+  };
+  group.addEventListener("pointerenter", () => {
     group.classList.add("is-hover");
     manager.setHovered("takeaway-cup", "interactive");
   });
-  group.addEventListener("mouseleave", () => {
-    group.classList.remove("is-hover");
-    manager.clearHovered("takeaway-cup");
-  });
+  group.addEventListener("pointerleave", onLeave);
+  group.addEventListener("pointercancel", onLeave);
   group.addEventListener("click", (e) => {
     e.stopPropagation();
     group.classList.add("is-tilting");

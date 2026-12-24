@@ -16,6 +16,8 @@ import { createCalendarClips } from "./components/CalendarClips.js";
 import { createTakeawayCup } from "./components/TakeawayCup.js";
 import { createCoffeeMug } from "./components/CoffeeMug.js";
 import { createLoosePaper } from "./components/LoosePaper.js";
+import { createTableLamp } from "./components/TableLamp.js";
+import { createPaperAeroplane } from "./components/PaperAeroplane.js";
 
 export class DesktopScene {
   constructor({ heroEl, stageWrap, deskStage, svgLayer, manager }) {
@@ -41,6 +43,7 @@ export class DesktopScene {
       onNudgeCalendar: () => this.components.calendar?.nudgePaper(),
     });
     this.components.plant = createPlant({ svgLayer: this.svgLayer, manager: this.manager });
+    this.components.tableLamp = createTableLamp({ svgLayer: this.svgLayer, manager: this.manager });
     this.components.takeawayCup = createTakeawayCup({ svgLayer: this.svgLayer, manager: this.manager });
     this.components.coffeeMug = createCoffeeMug({ svgLayer: this.svgLayer, manager: this.manager });
     this.components.laptop = createLaptop({
@@ -64,6 +67,7 @@ export class DesktopScene {
     this.components.glasses = createGlasses({ svgLayer: this.svgLayer, manager: this.manager });
     this.components.closedNotebook = createClosedNotebook({ svgLayer: this.svgLayer, manager: this.manager });
     this.components.pen = createPen({ svgLayer: this.svgLayer, manager: this.manager });
+    this.components.paperAeroplane = createPaperAeroplane({ heroEl: this.heroEl, manager: this.manager });
 
     this._initParallax();
   }

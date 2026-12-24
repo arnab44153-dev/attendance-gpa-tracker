@@ -41,14 +41,16 @@ export function createCalendarClips({ svgLayer, manager, onNudgeCalendar }) {
     `;
     let snapped = false;
 
-    g.addEventListener("mouseenter", () => {
+    const onLeave = () => {
+      g.classList.remove("is-hover");
+      manager.clearHovered(c.id);
+    };
+    g.addEventListener("pointerenter", () => {
       g.classList.add("is-hover");
       manager.setHovered(c.id, "interactive");
     });
-    g.addEventListener("mouseleave", () => {
-      g.classList.remove("is-hover");
-      manager.clearHovered(c.id);
-    });
+    g.addEventListener("pointerleave", onLeave);
+    g.addEventListener("pointercancel", onLeave);
     g.addEventListener("click", (e) => {
       e.stopPropagation();
       snapped = !snapped;

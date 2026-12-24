@@ -1,18 +1,18 @@
 /*
-  PulseTrack v3.3 — Legal, About & Contact Modals
+  PulseTrack v4.0 — Legal, About & Contact Modals
   Accurate reflections of actual application architecture and data handling.
   No fabricated contact emails or unverified claims.
 */
 (function () {
   const CONTENT = {
     about: {
-      title: "About PulseTrack v3.3",
+      title: "About PulseTrack v4.0",
       body: `
         <div class="legal-body">
           <p><strong>PulseTrack</strong> is a student attendance management and academic productivity application built to track subject-by-subject attendance, smart timetables, assignment deadlines, and consistency streaks.</p>
           <ul>
             <li><strong>Stack:</strong> FastAPI backend, SQLite local storage (PostgreSQL when <code>DATABASE_URL</code> is configured), and vanilla HTML/CSS/JavaScript frontend.</li>
-            <li><strong>Themes:</strong> Espresso &amp; Sand (Dark default) and Nordic Mist (Light), saved in browser storage under <code>pulsetrack_theme</code>.</li>
+            <li><strong>Themes:</strong> Night Studio (Dark default) and Warm Parchment (Light), saved in browser storage under <code>pulsetrack_theme</code>.</li>
             <li><strong>Author:</strong> Arnab Mahato (<a href="https://github.com/arnab44153-dev" target="_blank" rel="noopener noreferrer">@arnab44153-dev</a>).</li>
           </ul>
           <p>All attendance buffers, charts, streaks, and reminders shown inside the dashboard are computed directly from your own logged records.</p>

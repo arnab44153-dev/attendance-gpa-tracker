@@ -74,27 +74,30 @@ export function createOpenNotebook({ svgLayer, manager }) {
   const underPage = group.querySelector(".nb-under-page");
   const underContent = group.querySelector("#nb-under-content");
 
-  leftPage.addEventListener("mouseenter", () => {
+  const leaveRight = () => {
+    rightPage.classList.remove("is-hover");
+    if (!manager.isLocked("nb-turn")) underPage.style.opacity = "0";
+    manager.clearHovered("notebook-right");
+  };
+  const leaveLeft = () => {
+    leftPage.classList.remove("is-hover");
+    manager.clearHovered("notebook-left");
+  };
+
+  leftPage.addEventListener("pointerenter", () => {
     leftPage.classList.add("is-hover");
     manager.setHovered("notebook-left", "notebook");
   });
-  leftPage.addEventListener("mouseleave", () => {
-    leftPage.classList.remove("is-hover");
-    manager.clearHovered("notebook-left");
-  });
+  leftPage.addEventListener("pointerleave", leaveLeft);
+  leftPage.addEventListener("pointercancel", leaveLeft);
 
-  rightPage.addEventListener("mouseenter", () => {
+  rightPage.addEventListener("pointerenter", () => {
     rightPage.classList.add("is-hover");
     underPage.style.opacity = "0.94";
     manager.setHovered("notebook-right", "notebook");
   });
-  rightPage.addEventListener("mouseleave", () => {
-    rightPage.classList.remove("is-hover");
-    if (!manager.isLocked("nb-turn")) {
-      underPage.style.opacity = "0";
-    }
-    manager.clearHovered("notebook-right");
-  });
+  rightPage.addEventListener("pointerleave", leaveRight);
+  rightPage.addEventListener("pointercancel", leaveRight);
 
   function turnPage() {
     if (!manager.acquire("nb-turn")) return;

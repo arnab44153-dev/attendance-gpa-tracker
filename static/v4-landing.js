@@ -105,8 +105,8 @@ function initVantaAmbient(manager) {
 
   const paletteFor = (mode) =>
     mode === "dark"
-      ? { highlightColor: 0x342f2a, midtoneColor: 0x24201c, lowlightColor: 0x161412, baseColor: 0x161412 }
-      : { highlightColor: 0xf4ede4, midtoneColor: 0xebe3da, lowlightColor: 0xc2cfc0, baseColor: 0xfbf7f2 };
+      ? { highlightColor: 0x3a332d, midtoneColor: 0x241f1c, lowlightColor: 0x181513, baseColor: 0x181513 }
+      : { highlightColor: 0xf3ece1, midtoneColor: 0xeae1d3, lowlightColor: 0xbecdc0, baseColor: 0xf3ece1 };
 
   const mount = () => {
     if (!window.VANTA || !window.VANTA.FOG || !window.THREE) {
@@ -332,10 +332,15 @@ function initScrollJourney(manager, lenis) {
       const globalTheme = document.body.getAttribute("data-global-theme") || "light";
       const isDark = globalTheme === "dark";
       const bg = isDark
-        ? (active.id === "section-signin" ? "#161412" : "#181512")
-        : (active.getAttribute("data-section-bg-light") || (active.id === "section-heatmap" ? "#EEF2EC" : active.id === "section-signin" ? "#F4EDE4" : active.getAttribute("data-section-bg")));
+        ? (active.id === "section-signin" ? "#181513" : "#1A1714")
+        : (active.id === "section-attendance" ? "#E8EEE7"
+          : active.id === "section-timetable" ? "#EFE8DB"
+          : active.id === "section-tasks" ? "#F1E3DA"
+          : active.id === "section-heatmap" ? "#E5EDE7"
+          : active.id === "section-signin" ? "#EAE1D3"
+          : "#F3ECE1");
       if (bg) document.body.style.setProperty("--page-bg", bg);
-      document.body.style.setProperty("--page-ink", isDark ? "#EDE8E0" : "#2B2623");
+      document.body.style.setProperty("--page-ink", isDark ? "#EDE8E0" : "#241F1C");
       document.body.setAttribute("data-active-mode", globalTheme);
       if (header) header.classList.toggle("is-dark", isDark);
       if (railWrap) railWrap.classList.toggle("is-dark", isDark);
@@ -516,8 +521,8 @@ function applyGlobalTheme(mode, manager) {
   document.documentElement.setAttribute("data-theme", safe);
   document.body.setAttribute("data-global-theme", safe);
   document.body.setAttribute("data-active-mode", safe);
-  document.body.style.setProperty("--page-bg", isDark ? "#161412" : "#F9F4F1");
-  document.body.style.setProperty("--page-ink", isDark ? "#EDE8E0" : "#2B2623");
+  document.body.style.setProperty("--page-bg", isDark ? "#181513" : "#F3ECE1");
+  document.body.style.setProperty("--page-ink", isDark ? "#EDE8E0" : "#241F1C");
 
   const header = document.getElementById("v4-header");
   const railWrap = document.getElementById("scroll-rail-wrap");

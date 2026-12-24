@@ -2333,3 +2333,346 @@ body[data-global-theme="dark"] .ft-signin-btn:hover { opacity: 0.9; }
   .sideways-track-inner { animation: none !important; }
   .theme-wipe-overlay { display: none !important; }
 }
+
+/* ============================================================
+   PULSETRACK v4.0 — TABLE LAMP, PAPER AEROPLANE, FIXED HITBOXES,
+   SEAMLESS PAGE 1 -> PAGE 2 BRIDGE & RICHER EDITORIAL PALETTES
+   ============================================================ */
+
+/* Rebalanced eye-comfortable Warm Parchment Light Mode */
+:root {
+  --desk-canvas: #F3ECE1;
+  --cream: #F3ECE1;
+  --cream-2: #EAE1D3;
+  --ink: #241F1C;
+  --ink-soft: #544A42;
+  --sage: #8BB8A2;
+  --sage-deep: #4D8B6F;
+  --clay: #E49A7A;
+  --clay-deep: #D96B43;
+  --ochre: #D4943A;
+  --slate-teal: #3D7A9E;
+  --gold: #D4943A;
+  --dark-bg: #181513;
+  --dark-surface: #241F1C;
+  --dark-surface-2: #2E2824;
+  --dark-border: #3A332D;
+  --dark-border-strong: #4D443C;
+  --dark-primary: #E5A95C;
+  --dark-coral: #E07A5F;
+  --dark-mint: #7BC09D;
+  --dark-sky: #79A9C9;
+  --page-bg: #F3ECE1;
+  --page-ink: #241F1C;
+}
+
+body[data-global-theme="light"] {
+  --page-bg: #F3ECE1;
+  background-color: #F3ECE1;
+  color: #241F1C;
+}
+
+body[data-global-theme="light"] .v4-hero {
+  background: radial-gradient(ellipse at 50% 44%, #F7F1E7 0%, #F3ECE1 56%, #EAE1D3 100%);
+}
+
+body[data-global-theme="light"] .desk-horizon-bg {
+  background: linear-gradient(
+    to bottom,
+    rgba(234, 225, 211, 0) 0%,
+    rgba(234, 225, 211, 0.42) 38%,
+    rgba(232, 223, 210, 0.72) 100%
+  );
+}
+
+/* Warm layered Night Studio Dark Mode (richer, NOT flat!) */
+body[data-global-theme="dark"] {
+  --page-bg: #181513;
+  --page-ink: #EDE8E0;
+  background-color: #181513;
+  color: #EDE8E0;
+}
+
+body[data-global-theme="dark"] .v4-hero {
+  background:
+    radial-gradient(circle at 46% 42%, rgba(229, 169, 92, 0.16) 0%, rgba(36, 31, 28, 0.4) 40%, #181513 78%);
+}
+
+body[data-global-theme="dark"] .hero-title-accent { color: #E5A95C; }
+body[data-global-theme="dark"] .hero-eyebrow { color: #7BC09D; }
+body[data-global-theme="dark"] .preview-card {
+  background: #241F1C;
+  border-color: #3A332D;
+}
+body[data-global-theme="dark"] .preview-bar span { background: #7BC09D; }
+body[data-global-theme="dark"] .preview-bar span.risk { background: #E07A5F; }
+body[data-global-theme="dark"] .preview-bar span.warn { background: #E5A95C; }
+body[data-global-theme="dark"] .sig-ecg-trace path { stroke: #7BC09D; }
+body[data-global-theme="dark"] .chapter-tag { color: #E5A95C; border-color: rgba(229, 169, 92, 0.5); }
+
+/* Seamless color-blending bridge between Page 1 (Hero) and Page 2 (Attendance) */
+.hero-to-chapters-bridge {
+  position: relative;
+  width: 100%;
+  height: 112px;
+  margin-top: -2px;
+  pointer-events: none;
+  z-index: 9;
+  background: linear-gradient(to bottom, #EAE1D3 0%, rgba(232, 238, 231, 0.85) 62%, rgba(232, 238, 231, 0) 100%);
+  transition: background 520ms ease;
+}
+
+body[data-global-theme="dark"] .hero-to-chapters-bridge {
+  background: linear-gradient(to bottom, #181513 0%, rgba(24, 21, 19, 0.65) 55%, rgba(24, 21, 19, 0) 100%);
+}
+
+/* Remove harsh seam line on top of very first Sideways Text band */
+.flip-journey-grid > .sideways-track:first-child {
+  border-top: none;
+}
+
+/* Smooth fixed-hitbox transitions (Calendar & Pen NEVER flicker or buffer!) */
+.pen-motion-group {
+  transition: transform 320ms var(--ease-expo);
+  transform-origin: 300px 665px;
+}
+.obj-pen.is-writing .pen-motion-group {
+  transition: none;
+}
+
+.cal-visual-group {
+  transform-origin: 798px 516px;
+  transition: transform 300ms var(--ease-expo);
+}
+.obj-calendar.is-hover .cal-visual-group {
+  transform: translateY(-5px) rotate(0.8deg);
+}
+.obj-calendar.is-flipping .cal-visual-group {
+  transform: translateY(-6px) rotate(-1.2deg) scaleY(0.96);
+}
+.obj-calendar.is-nudged .cal-visual-group {
+  transform: rotate(1.8deg) translateX(2px);
+}
+.obj-calendar.is-hover,
+.obj-calendar.is-flipping,
+.obj-calendar.is-nudged {
+  transform: none;
+}
+
+.obj-hit-zone,
+.cal-fixed-hit,
+.pen-hit-zone {
+  outline: none;
+  -webkit-tap-highlight-color: transparent;
+}
+.obj-table-lamp {
+  transform: none;
+}
+.obj-hit-zone:focus-visible,
+.cal-fixed-hit:focus-visible,
+.pen-hit-zone:focus-visible {
+  outline: 1.5px dashed rgba(217, 107, 67, 0.55);
+  outline-offset: 4px;
+}
+
+/* ============================================================
+   1. VINTAGE GOOSENECK TABLE LAMP (GROUNDED, FEATHERED LIGHT)
+   ============================================================ */
+.lamp-beam-group {
+  opacity: 0;
+  will-change: opacity, transform;
+  transition: opacity 420ms var(--ease-expo), transform 480ms var(--ease-expo);
+}
+.lamp-beam-cone {
+  mix-blend-mode: soft-light;
+}
+.lamp-desk-pool {
+  mix-blend-mode: soft-light;
+}
+body[data-global-theme="dark"] .lamp-beam-cone,
+body[data-global-theme="dark"] .lamp-desk-pool {
+  mix-blend-mode: screen;
+}
+body[data-global-theme="dark"] .lamp-beam-cone {
+  fill: url(#pt-lamp-cone-dark);
+}
+body[data-global-theme="dark"] .lamp-desk-pool {
+  fill: url(#pt-lamp-pool-dark);
+}
+.lamp-shade-visual {
+  transition: transform 320ms var(--ease-expo);
+}
+.obj-table-lamp.is-hover .lamp-shade-visual,
+.obj-table-lamp.is-lit .lamp-shade-visual {
+  transform: rotate(5deg) translate(2px, 1px);
+}
+.lamp-bulb-core {
+  transition: opacity 320ms ease, fill 320ms ease;
+}
+.obj-table-lamp.is-beam-on .lamp-bulb-core {
+  opacity: 0.94;
+  fill: #FFE8B5;
+}
+.lamp-switch-btn {
+  transition: fill 200ms ease, transform 220ms var(--ease-spring);
+  transform-origin: 48px 571px;
+}
+.obj-table-lamp.is-lit .lamp-switch-btn {
+  fill: #4D8B6F;
+}
+.obj-table-lamp.is-switch-bounce .lamp-switch-btn {
+  transform: scale(1.45);
+}
+
+/* Softened Dark Mode strokes matching the coffee cup & laptop line weight! */
+body[data-global-theme="dark"] .lamp-stroke-main,
+body[data-global-theme="dark"] .lamp-fill-dark,
+body[data-global-theme="dark"] .lamp-fill-mid,
+body[data-global-theme="dark"] .lamp-fill-base,
+body[data-global-theme="dark"] .lamp-fill-shade,
+body[data-global-theme="dark"] .lamp-rim {
+  stroke: #A29688;
+}
+body[data-global-theme="dark"] .lamp-stroke-inner {
+  stroke: #585049;
+}
+body[data-global-theme="dark"] .lamp-stroke-hi {
+  stroke: rgba(237, 232, 224, 0.24);
+}
+body[data-global-theme="dark"] .lamp-fill-dark,
+body[data-global-theme="dark"] .lamp-fill-mid,
+body[data-global-theme="dark"] .lamp-fill-base,
+body[data-global-theme="dark"] .lamp-fill-shade {
+  fill: #2B2622;
+}
+body[data-global-theme="dark"] .lamp-rim {
+  fill: #1D1A17;
+}
+body[data-global-theme="dark"] .lamp-contact-shadow {
+  fill: rgba(0, 0, 0, 0.48);
+}
+body[data-global-theme="dark"] .lamp-contact-shadow-wide {
+  fill: rgba(0, 0, 0, 0.24);
+}
+
+/* Cozy extra room glow when user clicks the lamp ON */
+body.is-lamp-lit .v4-hero::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+  z-index: 8;
+  background: radial-gradient(circle at 28% 48%, rgba(255, 206, 122, 0.16) 0%, transparent 56%);
+  transition: opacity 450ms ease;
+}
+body[data-global-theme="dark"].is-lamp-lit .v4-hero::after {
+  background: radial-gradient(circle at 28% 48%, rgba(229, 169, 92, 0.24) 0%, transparent 58%);
+}
+
+/* ============================================================
+   2. HAND-DRAWN PAPER AEROPLANE IN THE WIND
+   ============================================================ */
+.paper-plane-layer {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  pointer-events: none;
+  z-index: 27;
+  overflow: hidden;
+  --plane-ink: #3E322D;
+  --plane-top: #FBF4F2;
+  --plane-body: #F5E1DC;
+  --plane-shade: #E6C3BC;
+}
+
+body[data-global-theme="dark"] .paper-plane-layer {
+  --plane-ink: #EDE8E0;
+  --plane-top: #3C342E;
+  --plane-body: #52423A;
+  --plane-shade: #6B4D42;
+}
+
+.paper-plane-trail-svg {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  pointer-events: none;
+}
+
+#paper-plane-trail-path {
+  stroke: rgba(217, 107, 67, 0.42);
+}
+
+body[data-global-theme="dark"] #paper-plane-trail-path {
+  stroke: rgba(229, 169, 92, 0.46);
+}
+
+.paper-plane-actor {
+  position: absolute;
+  top: 0;
+  left: 0;
+  pointer-events: auto;
+  cursor: pointer;
+  will-change: transform;
+  filter: drop-shadow(0 6px 10px rgba(36, 31, 28, 0.14));
+  transition: filter 220ms ease;
+}
+
+.paper-plane-actor.is-hover {
+  filter: drop-shadow(0 12px 18px rgba(217, 107, 67, 0.28));
+}
+
+body[data-global-theme="dark"] .paper-plane-actor {
+  filter: drop-shadow(0 6px 14px rgba(0, 0, 0, 0.45));
+}
+
+/* ============================================================
+   5. BRIGHTER, COLORFUL EXPRESSIVE SIDEWAYS TEXT BANDS
+   ============================================================ */
+.sideways-track.sw-sage .sideways-track-inner { color: rgba(77, 139, 111, 0.46); }
+.sideways-track.sw-teal.is-outline .sideways-track-inner {
+  color: transparent;
+  -webkit-text-stroke: 1.7px rgba(61, 122, 158, 0.56);
+}
+.sideways-track.sw-coral .sideways-track-inner { color: rgba(217, 107, 67, 0.46); }
+.sideways-track.sw-amber.is-outline .sideways-track-inner {
+  color: transparent;
+  -webkit-text-stroke: 1.7px rgba(212, 148, 58, 0.58);
+}
+
+body[data-global-theme="dark"] .sideways-track.sw-sage .sideways-track-inner { color: rgba(123, 192, 157, 0.42); }
+body[data-global-theme="dark"] .sideways-track.sw-teal.is-outline .sideways-track-inner {
+  color: transparent;
+  -webkit-text-stroke: 1.6px rgba(121, 169, 201, 0.52);
+}
+body[data-global-theme="dark"] .sideways-track.sw-coral .sideways-track-inner { color: rgba(224, 122, 95, 0.44); }
+body[data-global-theme="dark"] .sideways-track.sw-amber.is-outline .sideways-track-inner {
+  color: transparent;
+  -webkit-text-stroke: 1.6px rgba(229, 169, 92, 0.54);
+}
+body[data-global-theme="light"] .sideways-track.sw-amber.is-outline .sideways-track-inner {
+  color: transparent;
+  -webkit-text-stroke: 1.7px rgba(212, 148, 58, 0.58);
+}
+
+/* Vibrant subtle accent tint per chapter card border & tag */
+#section-attendance .chapter-tag { color: #4D8B6F; border-color: rgba(77, 139, 111, 0.45); }
+#section-timetable .chapter-tag { color: #3D7A9E; border-color: rgba(61, 122, 158, 0.45); }
+#section-tasks .chapter-tag { color: #D96B43; border-color: rgba(217, 107, 67, 0.45); }
+#section-heatmap .chapter-tag { color: #D4943A; border-color: rgba(212, 148, 58, 0.5); }
+
+body[data-global-theme="dark"] #section-attendance .chapter-tag { color: #7BC09D; border-color: rgba(123, 192, 157, 0.5); }
+body[data-global-theme="dark"] #section-timetable .chapter-tag { color: #79A9C9; border-color: rgba(121, 169, 201, 0.5); }
+body[data-global-theme="dark"] #section-tasks .chapter-tag { color: #E07A5F; border-color: rgba(224, 122, 95, 0.5); }
+body[data-global-theme="dark"] #section-heatmap .chapter-tag { color: #E5A95C; border-color: rgba(229, 169, 92, 0.52); }
+
+/* Keep Mark 2 opposite-mode hover inversion sharp over chapter accent colors */
+.chapter-tag:hover { color: #F3ECE1 !important; border-color: #181513 !important; }
+body[data-global-theme="dark"] .chapter-tag:hover { color: #241F1C !important; border-color: #F3ECE1 !important; }
+
+/* Hide floating plane on tiny screens if cramped */
+@media (max-width: 640px) {
+  .paper-plane-svg { width: 62px; height: 40px; }
+}

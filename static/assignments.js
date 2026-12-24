@@ -73,6 +73,7 @@ function renderTodayAssignmentsCard(assignments, alerts) {
   if (assignments.length === 0) {
     listEl.innerHTML = `
       <div class="empty-box-compact">
+        ${window.PT_EMPTY_SVGS ? window.PT_EMPTY_SVGS.assignments : ""}
         <span>No assignments added yet.</span>
         <button type="button" class="btn btn-secondary btn-sm" onclick="openAssignmentModal(null)">+ Add Assignment</button>
       </div>
@@ -244,6 +245,7 @@ async function renderAssignmentsView() {
       filtered.length === 0
         ? `
           <div class="empty-box">
+            ${window.PT_EMPTY_SVGS ? window.PT_EMPTY_SVGS.assignments : ""}
             <span>No matching assignments found.</span>
             <button type="button" class="btn btn-primary btn-sm" onclick="openAssignmentModal(null)">+ Add Assignment</button>
           </div>

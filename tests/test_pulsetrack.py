@@ -623,7 +623,7 @@ class PulseTrackTestCase(unittest.TestCase):
         self.assertNotIn("subjects-ribbon", html)
         self.assertNotIn("today-attendance-ring", html)
         self.assertIn("today-subject-attendance-list", html)
-        self.assertIn("v3.3", html)
+        self.assertIn("v4.0", html)
         self.assertNotIn('id="theme-toggle"', html)
         self.assertFalse(Path("static/gpa.js").exists())
         self.assertFalse(Path("gpa_routes.py").exists())

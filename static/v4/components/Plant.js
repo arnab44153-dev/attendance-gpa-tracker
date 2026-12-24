@@ -69,17 +69,19 @@ export function createPlant({ svgLayer, manager }) {
     });
   };
 
-  group.addEventListener("mouseenter", () => {
+  const onLeave = () => {
+    group.classList.remove("is-hover");
+    resetLeaves();
+    manager.clearHovered("plant");
+  };
+  group.addEventListener("pointerenter", () => {
     group.classList.add("is-hover");
     manager.setHovered("plant", "interactive");
     manager.pulseGust(0.75);
   });
-  group.addEventListener("mousemove", swayFromPointer);
-  group.addEventListener("mouseleave", () => {
-    group.classList.remove("is-hover");
-    resetLeaves();
-    manager.clearHovered("plant");
-  });
+  group.addEventListener("pointermove", swayFromPointer);
+  group.addEventListener("pointerleave", onLeave);
+  group.addEventListener("pointercancel", onLeave);
   group.addEventListener("click", (e) => {
     e.stopPropagation();
     manager.pulseGust(1.1);

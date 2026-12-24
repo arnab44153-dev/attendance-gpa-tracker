@@ -54,67 +54,90 @@ export function createCalendar({ svgLayer, manager }) {
   };
 
   group.innerHTML = `
-    <path class="cal-hit-frame"
-      d="M684,288 L932,308 L898,546 L678,510 Z"
-      fill="rgba(255,255,255,0.01)" stroke="rgba(196,127,94,0)" stroke-width="1.8" />
-    <g class="cal-sheet-overlay" opacity="0" pointer-events="none">
-      <path d="M688,302 L924,322 L894,528 L678,496 Z"
-        fill="#FCFAF8" stroke="#C9BFB5" stroke-width="1.4" />
-      <path d="M678,496 L894,528 L892,542 L678,508 Z"
-        fill="#D49A7A" opacity="0.88" />
-      <g id="cal-month-content">${renderMonthSheet(0)}</g>
+    <g class="cal-visual-group" pointer-events="none">
+      <path class="cal-hit-frame"
+        d="M684,288 L932,308 L898,546 L678,510 Z"
+        fill="rgba(255,255,255,0.01)" stroke="rgba(217,107,67,0)" stroke-width="1.8" />
+      <g class="cal-sheet-overlay" opacity="0">
+        <path d="M688,302 L924,322 L894,528 L678,496 Z"
+          fill="#FCFAF8" stroke="#C9BFB5" stroke-width="1.4" />
+        <path d="M678,496 L894,528 L892,542 L678,508 Z"
+          fill="#D96B43" opacity="0.88" />
+        <g id="cal-month-content">${renderMonthSheet(0)}</g>
+      </g>
+      <g class="cal-today-pill" opacity="0" transform="translate(804, 488)">
+        <rect x="-44" y="-12" width="88" height="22" rx="11" fill="#D96B43" />
+        <text x="0" y="3" text-anchor="middle" font-family="'Share Tech Mono', monospace" font-size="9.5" fill="#FBF7F2">
+          ${now.toLocaleDateString(undefined, { month: "short", day: "numeric" }).toUpperCase()}
+        </text>
+      </g>
+      <path class="cal-corner-curl"
+        d="M862,516 L898,542 L862,538 Q868,526 862,516 Z"
+        fill="#F3ECE1" stroke="#B8AAA0" stroke-width="1" opacity="0" />
     </g>
-    <!-- Live today badge pinned subtly on hover -->
-    <g class="cal-today-pill" opacity="0" pointer-events="none" transform="translate(804, 488)">
-      <rect x="-44" y="-12" width="88" height="22" rx="11" fill="#C47F5E" />
-      <text x="0" y="3" text-anchor="middle" font-family="'Share Tech Mono', monospace" font-size="9.5" fill="#FBF7F2">
-        ${now.toLocaleDateString(undefined, { month: "short", day: "numeric" }).toUpperCase()}
-      </text>
-    </g>
-    <!-- Paper curl bottom right -->
-    <path class="cal-corner-curl"
-      d="M862,516 L898,542 L862,538 Q868,526 862,516 Z"
-      fill="#F4EDE4" stroke="#B8AAA0" stroke-width="1" opacity="0" pointer-events="none" />
+    <!-- FIXED Hit-Target (never moves or flickers on hover!) -->
+    <polygon class="cal-fixed-hit" points="676,284 934,306 902,548 674,514"
+      fill="transparent" role="button" tabindex="0"
+      aria-label="Desk calendar — click to flip to next month" />
   `;
 
   svgLayer.appendChild(group);
 
+  const hit = group.querySelector(".cal-fixed-hit");
   const sheetOverlay = group.querySelector(".cal-sheet-overlay");
   const content = group.querySelector("#cal-month-content");
+  let flipTimer = null;
+  let nudgeTimer = null;
+
+  const cancelTimers = () => {
+    if (flipTimer) { clearTimeout(flipTimer); flipTimer = null; }
+    if (nudgeTimer) { clearTimeout(nudgeTimer); nudgeTimer = null; }
+  };
 
   const nudgePaper = () => {
+    if (nudgeTimer) clearTimeout(nudgeTimer);
     group.classList.add("is-nudged");
-    setTimeout(() => group.classList.remove("is-nudged"), 360);
+    nudgeTimer = setTimeout(() => { group.classList.remove("is-nudged"); nudgeTimer = null; }, 340);
   };
 
   function flipNextMonth() {
+    cancelTimers();
+    manager.release("cal-flip");
     if (!manager.acquire("cal-flip")) return;
     offset = (offset + 1) % 12;
     content.innerHTML = renderMonthSheet(offset);
     sheetOverlay.style.opacity = "0.98";
     const todayPill = group.querySelector(".cal-today-pill");
     if (todayPill) todayPill.style.display = offset === 0 ? "" : "none";
+    group.classList.remove("is-flipping");
+    void group.offsetWidth;
     group.classList.add("is-flipping");
-    setTimeout(() => {
+    flipTimer = setTimeout(() => {
       group.classList.remove("is-flipping");
       manager.release("cal-flip");
-    }, manager.prefersReduced ? 10 : 620);
+      flipTimer = null;
+    }, manager.prefersReduced ? 10 : 520);
   }
 
-  group.addEventListener("mouseenter", () => {
+  const leaveCalendar = () => {
+    cancelTimers();
+    group.classList.remove("is-hover", "is-flipping", "is-nudged");
+    manager.release("cal-flip");
+    if (offset === 0) sheetOverlay.style.opacity = "0";
+    manager.clearHovered("calendar");
+  };
+
+  hit.addEventListener("pointerenter", () => {
     group.classList.add("is-hover");
     manager.setHovered("calendar", "interactive");
   });
-  group.addEventListener("mouseleave", () => {
-    group.classList.remove("is-hover");
-    if (offset === 0) sheetOverlay.style.opacity = "0";
-    manager.clearHovered("calendar");
-  });
-  group.addEventListener("click", (e) => {
+  hit.addEventListener("pointerleave", leaveCalendar);
+  hit.addEventListener("pointercancel", leaveCalendar);
+  hit.addEventListener("click", (e) => {
     e.stopPropagation();
     flipNextMonth();
   });
-  group.addEventListener("keydown", (e) => {
+  hit.addEventListener("keydown", (e) => {
     if (e.key === "Enter" || e.key === " ") {
       e.preventDefault();
       flipNextMonth();

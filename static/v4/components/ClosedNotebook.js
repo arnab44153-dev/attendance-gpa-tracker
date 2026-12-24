@@ -65,14 +65,16 @@ export function createClosedNotebook({ svgLayer, manager }) {
     setTimeout(() => manager.release("cnb-toggle"), manager.prefersReduced ? 10 : 520);
   };
 
-  group.addEventListener("mouseenter", () => {
+  const onLeave = () => {
+    group.classList.remove("is-hover");
+    manager.clearHovered("closed-notebook");
+  };
+  group.addEventListener("pointerenter", () => {
     group.classList.add("is-hover");
     manager.setHovered("closed-notebook", "notebook");
   });
-  group.addEventListener("mouseleave", () => {
-    group.classList.remove("is-hover");
-    manager.clearHovered("closed-notebook");
-  });
+  group.addEventListener("pointerleave", onLeave);
+  group.addEventListener("pointercancel", onLeave);
   group.addEventListener("click", (e) => {
     e.stopPropagation();
     toggleOpen();

@@ -35,14 +35,16 @@ export function createLoosePaper({ svgLayer, manager }) {
 
   svgLayer.appendChild(group);
 
-  group.addEventListener("mouseenter", () => {
+  const onLeave = () => {
+    group.classList.remove("is-hover");
+    manager.clearHovered("loose-paper");
+  };
+  group.addEventListener("pointerenter", () => {
     group.classList.add("is-hover");
     manager.setHovered("loose-paper", "interactive");
   });
-  group.addEventListener("mouseleave", () => {
-    group.classList.remove("is-hover");
-    manager.clearHovered("loose-paper");
-  });
+  group.addEventListener("pointerleave", onLeave);
+  group.addEventListener("pointercancel", onLeave);
   group.addEventListener("click", (e) => {
     e.stopPropagation();
     pulled = !pulled;
