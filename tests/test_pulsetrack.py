@@ -139,20 +139,73 @@ class PulseTrackTestCase(unittest.TestCase):
 
         # Normal profile update still works
         upd = self.client.put(
-            "/api/profile",
+            "/api/auth/profile",
             json={
                 "name": "Updated Student",
+                "bio": "CS undergrad tracking daily lectures.",
                 "college": "Test Institute",
                 "department": "CSE",
                 "semester": "Sem 4",
-                "roll_number": "2026CSE001",
+                "roll_no": "2026CSE001",
             },
         )
         self.assertEqual(upd.status_code, 200)
         u = upd.json()["user"]
         self.assertEqual(u["name"], "Updated Student")
+        self.assertEqual(u["bio"], "CS undergrad tracking daily lectures.")
         self.assertEqual(u["college"], "Test Institute")
         self.assertEqual(u["semester"], "Sem 4")
+        self.assertEqual(u["roll_no"], "2026CSE001")
+
+    def test_v33_profile_avatar_validation_and_logout_cookie(self):
+        self._act_as(self._create_test_user())
+
+        # Valid lightweight base64 PNG data URL
+        valid_png = "data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mNk+M9QDwADhgGAWjR9awAAAABJRU5ErkJggg=="
+        ok_res = self.client.put(
+            "/api/auth/profile",
+            json={
+                "name": "Avatar Student",
+                "bio": "Hello PulseTrack",
+                "college": "HIT",
+                "semester": "Sem 4",
+                "roll_no": "CSE42",
+                "avatar_url": valid_png,
+            },
+        )
+        self.assertEqual(ok_res.status_code, 200)
+        # Re-read the persisted user row (mimicking cookie auth's DB lookup)
+        saved_user = ok_res.json()["user"]
+        self._act_as(saved_user)
+        me_user = self.client.get("/api/auth/me").json()["user"]
+        self.assertEqual(me_user["avatar_url"], valid_png)
+        self.assertEqual(me_user["bio"], "Hello PulseTrack")
+        self.assertEqual(me_user["roll_no"], "CSE42")
+
+        # Reject invalid or oversized avatar URLs with HTTP 400
+        for bad_url in (
+            "javascript:alert(1)",
+            "data:text/html;base64,PHNjcmlwdD4=",
+            "data:image/svg+xml;base64,PHN2Zz4=",
+            "ftp://example.com/pic.png",
+            "data:image/jpeg;base64," + ("A" * 150_050),
+        ):
+            bad_res = self.client.put("/api/auth/profile", json={"avatar_url": bad_url})
+            self.assertEqual(bad_res.status_code, 400, f"Expected 400 for avatar_url={bad_url[:30]}")
+
+        # Clearing avatar_url to empty string is allowed
+        clr = self.client.put("/api/auth/profile", json={"avatar_url": ""})
+        self.assertEqual(clr.status_code, 200)
+        self.assertEqual(clr.json()["user"]["avatar_url"], "")
+
+        # Logout deletes cookie with matching path/httponly/samesite flags
+        lo = self.client.post("/api/auth/logout")
+        self.assertEqual(lo.status_code, 200)
+        set_cookie = lo.headers.get("set-cookie", "").lower()
+        self.assertIn("pulsetrack_session=", set_cookie)
+        self.assertIn("path=/", set_cookie)
+        self.assertIn("httponly", set_cookie)
+        self.assertIn("samesite=lax", set_cookie)
 
     def test_v32_sqlite_migration_removes_gpa_and_preserves_data(self):
         legacy_db = Path(self.tmpdir.name) / "legacy_v31.db"
@@ -570,7 +623,8 @@ class PulseTrackTestCase(unittest.TestCase):
         self.assertNotIn("subjects-ribbon", html)
         self.assertNotIn("today-attendance-ring", html)
         self.assertIn("today-subject-attendance-list", html)
-        self.assertIn("v3.2", html)
+        self.assertIn("v3.3", html)
+        self.assertNotIn('id="theme-toggle"', html)
         self.assertFalse(Path("static/gpa.js").exists())
         self.assertFalse(Path("gpa_routes.py").exists())
 

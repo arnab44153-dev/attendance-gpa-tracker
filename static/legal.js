@@ -1,12 +1,12 @@
 /*
-  PulseTrack v3.2 — Legal, About & Contact Modals
+  PulseTrack v3.3 — Legal, About & Contact Modals
   Accurate reflections of actual application architecture and data handling.
   No fabricated contact emails or unverified claims.
 */
 (function () {
   const CONTENT = {
     about: {
-      title: "About PulseTrack v3.2",
+      title: "About PulseTrack v3.3",
       body: `
         <div class="legal-body">
           <p><strong>PulseTrack</strong> is a student attendance management and academic productivity application built to track subject-by-subject attendance, smart timetables, assignment deadlines, and consistency streaks.</p>
