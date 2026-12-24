@@ -13,7 +13,7 @@
 
   <header class="topnav" role="banner">
     <div class="topnav-inner">
-      <!-- LEFT: Brand mark + Unibody title + v3.1 pill -->
+      <!-- LEFT: Brand mark + Unibody title + v3.2 pill -->
       <button type="button" class="brand-btn" data-go-tab="today" aria-label="PulseTrack home">
         <span class="brand-mark" aria-hidden="true">
           <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
@@ -21,7 +21,7 @@
           </svg>
         </span>
         <span class="brand-title">PulseTrack</span>
-        <span class="version-pill">v3.1</span>
+        <span class="version-pill">v3.2</span>
       </button>
 
       <!-- CENTER: Horizontal navigation tabs -->
@@ -42,10 +42,6 @@
           <svg class="svg-icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M9 11l3 3L22 4"></path><path d="M21 12v7a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h11"></path></svg>
           <span>Assignments</span>
           <span id="nav-pending-count" class="nav-count-badge hidden" aria-label="Pending assignments">0</span>
-        </button>
-        <button type="button" class="tab-btn" data-tab="gpa" role="tab" aria-selected="false" aria-controls="tab-gpa">
-          <svg class="svg-icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3l9 4.5-9 4.5-9-4.5L12 3z"></path><path d="M6 10.5v5c0 1.8 2.7 3.5 6 3.5s6-1.7 6-3.5v-5"></path></svg>
-          <span>GPA</span>
         </button>
       </nav>
 
@@ -69,7 +65,7 @@
   </header>
 
   <main id="main-content" class="app-shell">
-    <!-- ==================== TODAY DASHBOARD (BENTO, NO GPA) ==================== -->
+    <!-- ==================== TODAY DASHBOARD ==================== -->
     <section id="tab-today" class="tab-panel active" role="tabpanel">
       <div class="greeting-row">
         <div class="greeting-left">
@@ -80,7 +76,7 @@
               <span id="greeting-date-text">--</span>
             </span>
           </div>
-          <p class="greeting-sub" id="greeting-subtitle">Your schedule, attendance standing, and upcoming deadlines for today</p>
+          <p class="greeting-sub" id="greeting-subtitle">Your schedule, subject attendance standing, and upcoming deadlines for today</p>
         </div>
         <div class="greeting-actions">
           <button type="button" class="btn btn-secondary" id="btn-today-add-slot">+ Add Slot</button>
@@ -89,28 +85,18 @@
       </div>
 
       <div class="today-bento">
-        <!-- LEFT COLUMN: Overall Attendance Ring + Assignments & Submissions -->
+        <!-- LEFT COLUMN: Subject Attendance + Assignments & Submissions -->
         <div class="today-col">
-          <article class="bento-card" id="today-attendance-card">
+          <article class="bento-card" id="today-subject-attendance-card">
             <div class="bento-head">
               <div>
-                <h2 class="bento-title">Overall Attendance</h2>
-                <p class="bento-sub" id="att-ring-subtitle">Loading attendance standing...</p>
+                <h2 class="bento-title">Subject Attendance</h2>
+                <p class="bento-sub" id="subj-att-subtitle">Individual attendance standing by subject</p>
               </div>
               <button type="button" class="link-btn" data-go-tab="subjects">Subjects &rarr;</button>
             </div>
-            <div class="ring-card-body" id="today-attendance-ring">
-              <div class="att-ring-wrap">
-                <svg class="att-ring-svg" viewBox="0 0 180 180" aria-hidden="true">
-                  <circle class="att-ring-track" cx="90" cy="90" r="74"></circle>
-                  <circle class="att-ring-progress status-neutral" cx="90" cy="90" r="74" stroke-dasharray="464.96" stroke-dashoffset="464.96"></circle>
-                </svg>
-                <div class="att-ring-center">
-                  <span class="att-ring-value" id="hdr-attendance">--%</span>
-                  <span class="att-ring-status">Loading</span>
-                </div>
-              </div>
-              <div class="att-total-capsule">Attended: <strong>0 / 0</strong> classes</div>
+            <div class="subject-att-list" id="today-subject-attendance-list">
+              <div class="empty-box-compact">Loading subjects...</div>
             </div>
           </article>
 
@@ -128,7 +114,7 @@
           </article>
         </div>
 
-        <!-- RIGHT COLUMN: Daily Summary + Today's Timeline + 90-Day Heatmap -->
+        <!-- RIGHT COLUMN: Daily Summary (2 tiles) + Today's Timeline + 90-Day Heatmap -->
         <div class="today-col">
           <article class="bento-card" id="today-summary-card">
             <div class="bento-head">
@@ -142,11 +128,6 @@
                 <span class="summary-tile-num" id="sum-classes-today">0</span>
                 <span class="summary-tile-label">Classes Today</span>
                 <span class="summary-tile-hint" id="sum-classes-hint">Scheduled slots</span>
-              </div>
-              <div class="summary-tile">
-                <span class="summary-tile-num" id="sum-free-periods">0</span>
-                <span class="summary-tile-label">Free Periods</span>
-                <span class="summary-tile-hint" id="sum-free-hint">Gaps &ge; 15 min</span>
               </div>
               <div class="summary-tile tile-streak">
                 <div class="summary-tile-top">
@@ -208,18 +189,17 @@
       </div>
     </section>
 
-    <!-- ==================== SUBJECTS TAB ==================== -->
+    <!-- ==================== SUBJECTS TAB (SUBJECT-CENTRIC) ==================== -->
     <section id="tab-subjects" class="tab-panel" role="tabpanel">
       <div class="section-head">
         <div>
           <h2>All Subjects</h2>
-          <p class="muted">Track attendance buffers, targets, and full attendance history</p>
+          <p class="muted">Track individual attendance percentages, buffers, targets, and history per subject</p>
         </div>
         <div class="section-actions">
           <button type="button" class="btn btn-primary" id="btn-add-subject">+ Add Subject</button>
         </div>
       </div>
-      <div id="subjects-ribbon" class="stats-ribbon"></div>
       <div id="subjects-list" class="card-grid">
         <div class="empty-box">Loading subjects...</div>
       </div>
@@ -241,28 +221,12 @@
       </div>
     </section>
 
-    <!-- ==================== GPA TAB (ALL GPA VISUALS LIVE HERE) ==================== -->
-    <section id="tab-gpa" class="tab-panel" role="tabpanel">
-      <div class="section-head">
-        <div>
-          <h2>GPA Calculator &amp; What-If Simulator</h2>
-          <p class="muted">Test grade changes live, review SGPA/CGPA, and configure your grading scale</p>
-        </div>
-        <div class="section-actions">
-          <button type="button" class="btn btn-secondary" id="btn-edit-scale">Edit Grade Scale</button>
-        </div>
-      </div>
-      <div id="gpa-workspace">
-        <div class="empty-box">Loading GPA calculator...</div>
-      </div>
-    </section>
-
     <!-- ==================== PROFILE TAB ==================== -->
     <section id="tab-profile" class="tab-panel" role="tabpanel">
       <div class="section-head">
         <div>
           <h2>Student Profile</h2>
-          <p class="muted">Academic details, past semesters, CGPA history, and data exports</p>
+          <p class="muted">Academic details, theme preference, and data exports</p>
         </div>
       </div>
       <div id="profile-workspace">
@@ -281,10 +245,10 @@
             </svg>
           </span>
           <span class="footer-brand-name">PulseTrack</span>
-          <span class="version-pill">v3.1</span>
+          <span class="version-pill">v3.2</span>
         </div>
         <p class="footer-desc">
-          A student productivity workspace for attendance buffers, smart timetables, assignment tracking, consistency streaks, and semester GPA planning.
+          A student productivity workspace for subject-level attendance buffers, smart timetables, assignment tracking, and academic consistency streaks.
         </p>
       </div>
 
@@ -316,7 +280,7 @@
     </div>
     <div class="footer-bottom">
       <span>&copy; 2026 PulseTrack &middot; Created by Arnab Mahato</span>
-      <span>Version 3.1 &middot; Espresso &amp; Sand / Nordic Mist</span>
+      <span>Version 3.2 &middot; Espresso &amp; Sand / Nordic Mist</span>
     </div>
   </footer>
 
@@ -326,7 +290,6 @@
   <script src="/static/legal.js"></script>
   <script src="/static/app.js"></script>
   <script src="/static/subjects.js"></script>
-  <script src="/static/gpa.js"></script>
   <script src="/static/profile.js"></script>
   <script src="/static/assignments.js"></script>
   <script src="/static/heatmap.js"></script>

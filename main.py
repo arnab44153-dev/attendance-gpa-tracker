@@ -12,7 +12,6 @@ from pydantic import BaseModel, Field
 from auth_routes import get_current_user, get_optional_user, router as auth_router
 from db import INTEGRITY_ERRORS, get_connection, init_db
 from extra_routes import router as extra_router
-from gpa_routes import router as gpa_router
 from services import get_subject_with_stats, list_subjects_with_stats
 from timetable_routes import router as timetable_router, validate_iso_date
 from assignment_routes import router as assignment_router
@@ -25,7 +24,7 @@ async def lifespan(_app: FastAPI):
     yield
 
 
-app = FastAPI(title="PulseTrack // Student Attendance & GPA Tracker", lifespan=lifespan)
+app = FastAPI(title="PulseTrack // Student Attendance & Productivity", lifespan=lifespan)
 
 app.add_middleware(
     CORSMiddleware,
@@ -36,7 +35,6 @@ app.add_middleware(
 
 app.include_router(auth_router)
 app.include_router(timetable_router)
-app.include_router(gpa_router)
 app.include_router(extra_router)
 app.include_router(assignment_router)
 app.include_router(heatmap_router)
@@ -45,16 +43,12 @@ app.include_router(exception_router)
 
 class SubjectCreate(BaseModel):
     name: str = Field(..., min_length=1, max_length=100)
-    credits: float = Field(default=3.0, gt=0, le=20)
     target_pct: float = Field(default=75.0, gt=0, le=100)
-    expected_grade: Optional[str] = None
 
 
 class SubjectUpdate(BaseModel):
     name: Optional[str] = Field(default=None, min_length=1, max_length=100)
-    credits: Optional[float] = Field(default=None, gt=0, le=20)
     target_pct: Optional[float] = Field(default=None, gt=0, le=100)
-    expected_grade: Optional[str] = None
 
 
 class AttendanceLogCreate(BaseModel):
@@ -85,10 +79,10 @@ def create_subject(payload: SubjectCreate, user: dict = Depends(get_current_user
         with get_connection() as conn:
             cur = conn.execute(
                 """
-                INSERT INTO subjects (user_id, name, credits, target_pct, expected_grade)
-                VALUES (?, ?, ?, ?, ?)
+                INSERT INTO subjects (user_id, name, target_pct)
+                VALUES (?, ?, ?)
                 """,
-                (user["id"], name, payload.credits, payload.target_pct, payload.expected_grade),
+                (user["id"], name, payload.target_pct),
             )
             conn.commit()
             return get_subject_with_stats(conn, user["id"], cur.lastrowid)

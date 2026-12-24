@@ -1,47 +1,17 @@
 /*
-  PulseTrack v3.1 — Subjects Workspace
-  Preserves full CRUD, quick-logging, undo, and attendance history modal.
-  Adds real summary ribbon above the subject card grid.
+  PulseTrack v3.2 — Subject-Centric Attendance Workspace
+  Displays each subject independently with its own attendance %, attended/missed/total,
+  target %, progress bar, buffer status, recommendation, and history modal.
+  No aggregate attendance summary or GPA fields.
 */
 async function renderSubjectsView() {
   const container = document.getElementById("subjects-list");
-  const ribbon = document.getElementById("subjects-ribbon");
   if (!container) return;
-
-  if (ribbon) {
-    const total = cachedSubjects.length;
-    const totalAtt = cachedSubjects.reduce((s, x) => s + Number(x.attended || 0), 0);
-    const totalHeld = cachedSubjects.reduce((s, x) => s + Number(x.total || 0), 0);
-    const avgPct = totalHeld > 0 ? `${((totalAtt / totalHeld) * 100).toFixed(1)}%` : "--%";
-    const safeCount = cachedSubjects.filter((x) => x.status === "safe").length;
-    const riskCount = cachedSubjects.filter((x) => x.status === "danger").length;
-
-    ribbon.innerHTML = total === 0
-      ? ""
-      : `
-        <div class="summary-card">
-          <div class="metric-label">Total Subjects</div>
-          <div class="summary-value">${total}</div>
-        </div>
-        <div class="summary-card">
-          <div class="metric-label">Overall Attendance</div>
-          <div class="summary-value">${avgPct}</div>
-        </div>
-        <div class="summary-card">
-          <div class="metric-label">On Track</div>
-          <div class="summary-value safe">${safeCount}</div>
-        </div>
-        <div class="summary-card">
-          <div class="metric-label">Below Target</div>
-          <div class="summary-value ${riskCount > 0 ? "danger" : ""}">${riskCount}</div>
-        </div>
-      `;
-  }
 
   if (cachedSubjects.length === 0) {
     container.innerHTML = `
       <div class="empty-box">
-        <span>No subjects yet. Add your first subject to track attendance and credits.</span>
+        <span>No subjects yet. Add your first subject to track attendance and target thresholds.</span>
         <button type="button" class="btn btn-primary btn-sm" onclick="openSubjectModal(null)">+ Add Subject</button>
       </div>
     `;
@@ -50,33 +20,44 @@ async function renderSubjectsView() {
 
   container.innerHTML = cachedSubjects
     .map((s) => {
-      const pct = s.percentage !== null ? `${s.percentage.toFixed(1)}%` : "--%";
-      const barWidth = s.percentage !== null ? Math.min(100, s.percentage) : 0;
-      const gradePill = s.expected_grade
-        ? `<span class="badge neutral">Grade ${escapeHtml(s.expected_grade)}</span>`
-        : "";
+      const hasRecords = s.total > 0 && s.percentage !== null;
+      const pctDisplay = hasRecords ? `${s.percentage.toFixed(1)}%` : "No records";
+      const barWidth = hasRecords ? Math.min(100, Math.max(0, s.percentage)) : 0;
+      const statusText = typeof formatStatusLabel === "function" ? formatStatusLabel(s.status) : s.status;
 
       return `
-        <div class="card ${s.status}">
+        <div class="card ${escapeHtml(s.status)}">
           <div class="card-top">
             <div style="min-width:0;">
               <div class="card-title">${escapeHtml(s.name)}</div>
-              <div class="card-meta">${s.credits} credit${s.credits === 1 ? "" : "s"} &middot; Target ${s.target_pct}%</div>
+              <div class="card-meta">Target: ${s.target_pct}%</div>
             </div>
-            <span class="badge ${s.status}">${escapeHtml(s.status)}</span>
+            <span class="badge ${escapeHtml(s.status)}">${escapeHtml(statusText)}</span>
           </div>
 
           <div class="card-top" style="align-items:baseline;">
-            <div class="card-pct">${pct}</div>
-            <div class="card-meta" style="display:flex;align-items:center;gap:6px;flex-wrap:wrap;justify-content:flex-end;">
-              <span>${s.attended}/${s.total} classes</span>
-              ${gradePill}
-            </div>
+            <div class="${hasRecords ? "card-pct" : "card-pct-empty"}">${escapeHtml(pctDisplay)}</div>
+            <div class="card-meta">Attendance</div>
           </div>
 
           <div class="progress-track">
-            <div class="progress-fill ${s.status}" style="width:${barWidth}%"></div>
+            <div class="progress-fill ${escapeHtml(s.status)}" style="width:${barWidth}%"></div>
             <div class="progress-target" style="left:${Math.min(100, s.target_pct)}%" title="Target ${s.target_pct}%"></div>
+          </div>
+
+          <div class="subj-stats-mini">
+            <div class="subj-stat-cell">
+              <span class="subj-stat-val">${s.attended}</span>
+              <span class="subj-stat-lbl">Attended</span>
+            </div>
+            <div class="subj-stat-cell">
+              <span class="subj-stat-val">${s.missed}</span>
+              <span class="subj-stat-lbl">Missed</span>
+            </div>
+            <div class="subj-stat-cell">
+              <span class="subj-stat-val">${s.total}</span>
+              <span class="subj-stat-lbl">Total</span>
+            </div>
           </div>
 
           <div class="card-msg">${escapeHtml(s.message)}</div>
@@ -88,7 +69,7 @@ async function renderSubjectsView() {
           </div>
 
           <div class="card-footer-links">
-            <button type="button" class="link-btn" onclick="openHistoryModal(${s.id})">History</button>
+            <button type="button" class="link-btn" onclick="openHistoryModal(${s.id})">View History</button>
             <button type="button" class="link-btn" onclick="openEditSubjectModal(${s.id})">Edit</button>
             <button type="button" class="link-btn danger-text" onclick="deleteSubjectById(${s.id})">Delete</button>
           </div>
@@ -194,21 +175,6 @@ async function deleteSpecificLog(logId, subjectId) {
 }
 
 async function openSubjectModal(existing = null) {
-  let grades = [];
-  try {
-    grades = await apiFetch("/grade-scale");
-  } catch (_) {}
-
-  const gradeOptions = [
-    `<option value="">Not set yet</option>`,
-    ...grades.map(
-      (g) =>
-        `<option value="${escapeHtml(g.label)}" ${
-          existing && existing.expected_grade === g.label ? "selected" : ""
-        }>${escapeHtml(g.label)} (${g.points} pts)</option>`
-    ),
-  ].join("");
-
   openModal(
     existing ? "Edit Subject" : "Add Subject",
     `
@@ -217,19 +183,9 @@ async function openSubjectModal(existing = null) {
         <label>Subject Name</label>
         <input type="text" name="name" value="${existing ? escapeHtml(existing.name) : ""}" placeholder="e.g. Operating Systems" required />
       </div>
-      <div class="asg-modal-row">
-        <div class="field">
-          <label>Credits</label>
-          <input type="number" name="credits" step="0.5" min="0.5" max="20" value="${existing ? existing.credits : 3}" required />
-        </div>
-        <div class="field">
-          <label>Target Attendance (%)</label>
-          <input type="number" name="target_pct" step="1" min="1" max="100" value="${existing ? existing.target_pct : 75}" required />
-        </div>
-      </div>
       <div class="field">
-        <label>Expected Grade (optional)</label>
-        <select name="expected_grade">${gradeOptions}</select>
+        <label>Target Attendance (%)</label>
+        <input type="number" name="target_pct" step="1" min="1" max="100" value="${existing ? existing.target_pct : 75}" required />
       </div>
       <div class="modal-actions">
         <button type="button" class="btn btn-ghost" onclick="closeModal()">Cancel</button>
@@ -244,9 +200,7 @@ async function openSubjectModal(existing = null) {
     const fd = new FormData(e.target);
     const payload = {
       name: fd.get("name").trim(),
-      credits: Number(fd.get("credits")),
       target_pct: Number(fd.get("target_pct")),
-      expected_grade: fd.get("expected_grade") || null,
     };
 
     try {

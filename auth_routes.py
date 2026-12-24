@@ -9,7 +9,7 @@ from google.oauth2 import id_token
 from itsdangerous import BadSignature, SignatureExpired, URLSafeTimedSerializer
 from pydantic import BaseModel, Field
 
-from db import get_connection, seed_grade_scale_for_user
+from db import get_connection
 
 load_dotenv()
 
@@ -64,12 +64,6 @@ class ProfileUpdate(BaseModel):
     department: Optional[str] = Field(default=None, max_length=100)
     semester: Optional[str] = Field(default=None, max_length=40)
     roll_number: Optional[str] = Field(default=None, max_length=60)
-
-
-class PastSemesterCreate(BaseModel):
-    semester_name: str = Field(..., min_length=1, max_length=40)
-    credits: float = Field(..., gt=0, le=60)
-    sgpa: float = Field(..., ge=0, le=10)
 
 
 def _is_https(request: Request) -> bool:
@@ -132,7 +126,6 @@ def _upsert_google_user(google_sub: str, email: str, name: str, avatar_url: str 
             )
             user_id = cur.lastrowid
 
-        seed_grade_scale_for_user(conn, user_id)
         conn.commit()
         user = conn.execute("SELECT * FROM users WHERE id = ?", (user_id,)).fetchone()
     return dict(user)
@@ -187,24 +180,7 @@ def logout(response: Response):
 
 @router.get("/auth/me")
 def get_me(user: dict = Depends(get_current_user)):
-    with get_connection() as conn:
-        semesters = [
-            dict(r)
-            for r in conn.execute(
-                "SELECT * FROM past_semesters WHERE user_id = ? ORDER BY id ASC",
-                (user["id"],),
-            ).fetchall()
-        ]
-    total_sem_credits = sum(float(s["credits"]) for s in semesters)
-    weighted_sgpa = sum(float(s["credits"]) * float(s["sgpa"]) for s in semesters)
-    past_cgpa = round(weighted_sgpa / total_sem_credits, 2) if total_sem_credits > 0 else None
-
-    return {
-        "user": user,
-        "past_semesters": semesters,
-        "past_cgpa": past_cgpa,
-        "past_credits": round(total_sem_credits, 2),
-    }
+    return {"user": user}
 
 
 @router.put("/profile")
@@ -224,31 +200,3 @@ def update_profile(payload: ProfileUpdate, user: dict = Depends(get_current_user
         return {"user": dict(updated)}
 
     return {"user": user}
-
-
-@router.post("/profile/semesters", status_code=201)
-def add_past_semester(payload: PastSemesterCreate, user: dict = Depends(get_current_user)):
-    with get_connection() as conn:
-        cur = conn.execute(
-            """
-            INSERT INTO past_semesters (user_id, semester_name, credits, sgpa)
-            VALUES (?, ?, ?, ?)
-            """,
-            (user["id"], payload.semester_name.strip(), payload.credits, payload.sgpa),
-        )
-        conn.commit()
-        row = conn.execute("SELECT * FROM past_semesters WHERE id = ?", (cur.lastrowid,)).fetchone()
-    return dict(row)
-
-
-@router.delete("/profile/semesters/{semester_id}")
-def delete_past_semester(semester_id: int, user: dict = Depends(get_current_user)):
-    with get_connection() as conn:
-        cur = conn.execute(
-            "DELETE FROM past_semesters WHERE id = ? AND user_id = ?",
-            (semester_id, user["id"]),
-        )
-        conn.commit()
-        if cur.rowcount == 0:
-            raise HTTPException(status_code=404, detail="Semester not found.")
-    return {"deleted": True, "id": semester_id}
