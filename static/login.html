@@ -6,10 +6,17 @@
   <title>PulseTrack v4.0 — Master Every Class. Own Your Semester.</title>
   <link rel="icon" type="image/svg+xml" href="/static/assets/logo_kit/favicon.svg" />
   <link rel="stylesheet" href="/static/fonts.css" />
+  <link rel="stylesheet" href="https://unpkg.com/lenis@1.1.18/dist/lenis.css" />
   <link rel="stylesheet" href="/static/v4-landing.css" />
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r134/three.min.js" defer></script>
+  <script src="https://cdn.jsdelivr.net/npm/vanta@0.5.24/dist/vanta.fog.min.js" defer></script>
+  <script src="https://cdn.jsdelivr.net/npm/gsap@3.12.5/dist/gsap.min.js" defer></script>
+  <script src="https://cdn.jsdelivr.net/npm/gsap@3.12.5/dist/ScrollTrigger.min.js" defer></script>
+  <script src="https://cdn.jsdelivr.net/npm/gsap@3.12.5/dist/Flip.min.js" defer></script>
+  <script src="https://unpkg.com/lenis@1.1.18/dist/lenis.min.js" defer></script>
   <script id="gsi-script" src="https://accounts.google.com/gsi/client" async defer onerror="window.gsiScriptFailed = true"></script>
 </head>
-<body class="v4-body is-preloading">
+<body class="v4-body is-preloading" data-active-mode="light">
 
   <!-- ==================== 01 / LOGO CUTOUT PRE-LOADER ==================== -->
   <div id="preloader" class="preloader" aria-hidden="true">
@@ -22,15 +29,23 @@
     <button type="button" id="preloader-skip" class="preloader-skip">Skip &rarr;</button>
   </div>
 
-  <!-- Ambient Dust Motes Canvas & Soft Atmospheric Vignette -->
+  <!-- Subtle Matte WebGL Ambient Layer (Vanta.js FOG, three@r134) -->
+  <div id="vanta-bg" class="vanta-bg" aria-hidden="true"></div>
+  <!-- Shifting Warm Diagonal Window Sunbeams -->
+  <div id="sunbeams" class="sunbeams" aria-hidden="true"></div>
+  <!-- Full-Viewport Wind Ribbons + Swipe-to-Gust + Click-Burst Sand/Dust Canvas -->
   <canvas id="dust-canvas" aria-hidden="true"></canvas>
   <div class="v4-vignette" aria-hidden="true"></div>
 
-  <!-- Unique Lerped Custom Cursor (Desktop fine pointer only) -->
-  <div id="v4-cursor" class="v4-cursor" aria-hidden="true">
-    <div class="v4-cursor-ring">
-      <span class="v4-cursor-dot"></span>
-      <span id="v4-cursor-label" class="v4-cursor-label"></span>
+  <!-- Liquid Cursor Reveal Container (populated by CustomCursor.js) -->
+  <div id="v4-cursor" class="v4-cursor" aria-hidden="true"></div>
+
+  <!-- Shared GSAP Flip Focal Token (detaches from hero desk & docks into every dashed slot!) -->
+  <div id="flip-focal-token" class="flip-focal-token" data-accent="sage" aria-hidden="true">
+    <div class="flip-token-ring">
+      <img src="/static/assets/logo_kit/pulse-core-mark-transparent.svg" alt="" />
+      <span id="flip-token-label" class="flip-token-label">DESK</span>
+      <span id="flip-token-meta" class="flip-token-meta">v4.0</span>
     </div>
   </div>
 
@@ -51,10 +66,44 @@
         </span>
       </div>
     </a>
-    <a href="#section-signin" class="v4-signin-jump" data-magnetic>
-      Sign In &darr;
-    </a>
+    <div class="v4-header-actions">
+      <button type="button" id="v4-theme-toggle" class="v4-theme-btn" aria-label="Toggle Light and Dark Mode" title="Switch Light / Dark Mode">
+        <svg class="icon-moon" viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+          <path d="M21 12.79A9 9 0 1 1 11.21 3 7 7 0 0 0 21 12.79z"/>
+        </svg>
+        <svg class="icon-sun" viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+          <circle cx="12" cy="12" r="4"/>
+          <path d="M12 2v2M12 20v2M4.93 4.93l1.41 1.41M17.66 17.66l1.41 1.41M2 12h2M20 12h2M6.34 17.66l-1.41 1.41M19.07 4.93l-1.41 1.41"/>
+        </svg>
+      </button>
+      <a href="#section-signin" class="v4-signin-jump" data-magnetic>
+        Sign In &darr;
+      </a>
+    </div>
   </header>
+
+  <!-- Floating Toolbar (appears smoothly after scrolling past hero) -->
+  <nav id="floating-toolbar" class="floating-toolbar" aria-label="Quick section jump">
+    <button type="button" class="ft-link" data-ft-target="section-desk">Desk</button>
+    <button type="button" class="ft-link" data-ft-target="section-attendance">Att</button>
+    <button type="button" class="ft-link" data-ft-target="section-timetable">TT</button>
+    <button type="button" class="ft-link" data-ft-target="section-tasks">Tasks</button>
+    <button type="button" class="ft-link" data-ft-target="section-heatmap">HM</button>
+    <span class="ft-sep" aria-hidden="true"></span>
+    <button type="button" id="ft-theme-toggle" class="ft-icon-btn" aria-label="Toggle Light and Dark Mode" title="Switch Light / Dark Mode">
+      <svg class="icon-moon" viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+        <path d="M21 12.79A9 9 0 1 1 11.21 3 7 7 0 0 0 21 12.79z"/>
+      </svg>
+      <svg class="icon-sun" viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+        <circle cx="12" cy="12" r="4"/>
+        <path d="M12 2v2M12 20v2M4.93 4.93l1.41 1.41M17.66 17.66l1.41 1.41M2 12h2M20 12h2M6.34 17.66l-1.41 1.41M19.07 4.93l-1.41 1.41"/>
+      </svg>
+    </button>
+    <button type="button" class="ft-signin-btn" data-ft-target="section-signin">Sign In</button>
+  </nav>
+
+  <!-- Fallback Radial Wipe Layer (when View Transitions API is unavailable) -->
+  <div id="theme-wipe-overlay" class="theme-wipe-overlay" aria-hidden="true"></div>
 
   <!-- Connected 3D Vertical Scroll Progress Rail (Right Edge) -->
   <aside id="scroll-rail-wrap" class="scroll-rail-wrap" aria-label="Page sections">
@@ -89,9 +138,63 @@
     </nav>
   </aside>
 
+  <!-- Cinematic Laptop Bezel Developer Details Portal (opens inside zoomed laptop frame) -->
+  <div id="laptop-dev-portal" class="laptop-dev-portal" aria-hidden="true" role="dialog" aria-modal="true" aria-label="Developer Details">
+    <div class="laptop-bezel-frame">
+      <div class="laptop-bezel-cam" aria-hidden="true"></div>
+      <div id="laptop-dev-scroll" class="laptop-screen-inner" data-lenis-prevent>
+        <div class="ldev-topbar">
+          <div class="ldev-brand">
+            <img src="/static/assets/logo_kit/pulse-core-mark-transparent.svg" alt="PulseTrack mark" />
+            <span>PULSETRACK // DEVELOPER VIEW</span>
+          </div>
+          <button type="button" id="laptop-dev-back" class="ldev-back-btn">&larr; Back to Desk</button>
+        </div>
+
+        <div class="ldev-body">
+          <span class="ldev-eyebrow">Creator &amp; Architecture</span>
+          <h2 class="ldev-title">ARNAB MAHATO</h2>
+          <p class="ldev-lead">
+            Builder of <strong>PulseTrack</strong> — a calm, subject-centric student workspace for individual attendance buffers, smart timetables, assignment workflows, and 90-day consistency streaks.
+          </p>
+
+          <div class="ldev-grid">
+            <div class="ldev-tile">
+              <span class="ldev-label">Release</span>
+              <span class="ldev-val">PulseTrack v4.0</span>
+            </div>
+            <div class="ldev-tile">
+              <span class="ldev-label">Backend</span>
+              <span class="ldev-val">Python &middot; FastAPI</span>
+            </div>
+            <div class="ldev-tile">
+              <span class="ldev-label">Frontend</span>
+              <span class="ldev-val">Modular ES / HTML / CSS</span>
+            </div>
+            <div class="ldev-tile">
+              <span class="ldev-label">Database</span>
+              <span class="ldev-val">PostgreSQL &amp; SQLite</span>
+            </div>
+          </div>
+
+          <div class="ldev-note">
+            <span>Authored with Google Identity Services only, signed HTTP-only cookies, and strict per-user data isolation. Ready for custom bio &amp; portfolio additions.</span>
+            <div class="ldev-actions">
+              <a class="ldev-btn" href="https://github.com/arnab44153-dev/attendance-gpa-tracker" target="_blank" rel="noopener noreferrer">GitHub Repository</a>
+              <a class="ldev-btn ldev-btn-ghost" href="/developer">Open Standalone Page &rarr;</a>
+            </div>
+          </div>
+
+          <p class="ldev-scroll-tip">Scroll up at top, click Back, or press Esc to zoom back out through the laptop bezel.</p>
+        </div>
+      </div>
+    </div>
+  </div>
+
   <main>
-    <!-- ==================== HERO: LIVING 3D INTERACTIVE DESK ==================== -->
-    <section id="section-desk" class="v4-hero" data-section-bg="#FBF7F2" data-theme-mode="light">
+    <!-- ==================== HERO: FULL-BLEED 100vw x 100vh INTERACTIVE DESK ==================== -->
+    <section id="section-desk" class="v4-hero" data-section-bg="#F9F4F1" data-theme-mode="light">
+      <!-- Floating Typography in Calm Upper Space -->
       <div id="hero-copy" class="hero-copy">
         <div class="hero-eyebrow">
           <span class="hint-dot"></span>
@@ -102,133 +205,74 @@
           <span class="hero-title-accent">OWN YOUR SEMESTER.</span>
         </h1>
         <p class="hero-sub">
-          Subject-by-subject attendance buffers, smart timetables, assignment checklists, and 90-day consistency streaks—laid out like your favorite study desk.
+          Subject-by-subject attendance buffers, smart timetables, assignment checklists, and 90-day consistency streaks.
         </p>
       </div>
 
-      <div class="desk-stage-wrap">
+      <!-- Full-Width Edge-to-Edge Study Desk Horizon Surface (zero blank side gutters!) -->
+      <div class="desk-horizon-bg" aria-hidden="true"></div>
+
+      <!-- Full-Bleed Edge-to-Edge Study Desk Stage (NO rounded box card!) -->
+      <div id="desk-stage-wrap" class="desk-stage-wrap">
         <div id="desk-stage" class="desk-stage">
           <img
             src="/static/assets/desk-hero.jpeg"
-            alt="Warm hand-drawn study desk with laptop, pen, open notebook, glasses, coffee mug, and calendar"
+            alt="Full-bleed warm hand-drawn study desk with laptop, keyboard, trackpad, pen, open spiral notebook, closed green notebook, glasses, plant, ceramic mug, takeaway cup, calendar, clips, and loose paper"
             class="desk-base-img"
             draggable="false"
           />
-
-          <!-- Gentle wind breeze sway layers -->
-          <div class="desk-plant-breeze" aria-hidden="true"></div>
-          <div class="desk-clip-breeze" aria-hidden="true"></div>
-
-          <!-- Warm curling coffee steam SVG -->
-          <svg class="coffee-steam" viewBox="0 0 60 80" aria-hidden="true">
-            <path d="M18 72 C10 56, 26 42, 16 24 C10 14, 18 6, 18 4"></path>
-            <path d="M32 72 C40 52, 22 38, 34 20 C40 12, 30 4, 30 2"></path>
-            <path d="M44 72 C38 56, 50 44, 42 26 C38 18, 44 10, 46 6"></path>
-          </svg>
-
-          <!-- 1. Laptop Screen -> Hover Developer Details / Click /developer -->
-          <a
-            href="/developer"
-            class="desk-hotspot hs-laptop"
-            data-cursor-label="DEV DETAILS"
-            aria-label="Open Developer Details"
-          >
-            <span class="hs-laptop-alive" aria-hidden="true"></span>
-            <span class="hs-laptop-tooltip" aria-hidden="true">
-              <strong>Arnab Mahato</strong>
-              <span>PulseTrack Creator &middot; Click for Dev Details &rarr;</span>
-            </span>
-          </a>
-
-          <!-- 2. Closed Sage Notebook (left foreground subtle lift) -->
-          <button
-            type="button"
-            class="desk-hotspot hs-closed-book"
-            data-cursor-label="NOTES"
-            aria-label="Closed study notebook"
-          ></button>
-
-          <!-- 3. Pen -> Hover lifts & draws animated ink strokes -->
-          <button
-            type="button"
-            id="hs-pen"
-            class="desk-hotspot hs-pen"
-            data-cursor-label="WRITE INK"
-            aria-label="Hover pen to sketch ink strokes"
-          >
-            <svg class="hs-pen-ink" viewBox="0 0 180 90" aria-hidden="true">
-              <path d="M6 68 C32 42, 54 66, 78 36 C100 10, 126 52, 152 24 C162 14, 170 22, 176 18"></path>
-              <path d="M18 78 L98 62 L144 48"></path>
-            </svg>
-          </button>
-
-          <!-- 4. Open Notebook -> Hover triggers 3D page turn -->
-          <button
-            type="button"
-            class="desk-hotspot hs-notebook"
-            data-cursor-label="FLIP PAGE"
-            aria-label="Hover open notebook to turn page"
-          >
-            <span class="hs-notebook-peek" aria-hidden="true">
-              <span>ATT. 86%</span>
-            </span>
-            <span class="notebook-leaf" aria-hidden="true">
-              <span class="notebook-leaf-title">Study Plan &middot; Week</span>
-              <span class="notebook-leaf-line is-sage"></span>
-              <span class="notebook-leaf-line is-clay"></span>
-              <span class="notebook-leaf-line"></span>
-            </span>
-          </button>
-
-          <!-- 5. Glasses -> Subtle tilt & warm glint -->
-          <button
-            type="button"
-            class="desk-hotspot hs-glasses"
-            data-cursor-label="FOCUS"
-            aria-label="Reading glasses"
-          ></button>
-
-          <!-- 6. Coffee Mug -> Intensifies rising steam -->
-          <button
-            type="button"
-            id="hs-mug"
-            class="desk-hotspot hs-mug"
-            data-cursor-label="WARM STEAM"
-            aria-label="Coffee mug"
-          ></button>
-
-          <!-- 7. Desk Calendar -> Flips today's date badge -->
-          <button
-            type="button"
-            class="desk-hotspot hs-calendar"
-            data-cursor-label="TODAY"
-            aria-label="Desk calendar"
-          >
-            <span id="hs-calendar-today" class="hs-calendar-today" aria-hidden="true"></span>
-          </button>
-        </div>
-
-        <div class="desk-hint-bar" aria-hidden="true">
-          <span><span class="hint-dot"></span> Hover Laptop &rarr; Dev Details</span>
-          <span><span class="hint-dot clay"></span> Pen &rarr; Ink Stroke</span>
-          <span><span class="hint-dot gold"></span> Open Notebook &rarr; Flip Page</span>
+          <!-- 14 Modular Interactive Objects SVG Layer (exact 1:1 coordinate registration) -->
+          <svg
+            id="desk-svg-layer"
+            class="desk-svg-layer"
+            viewBox="0 0 1000 1000"
+            preserveAspectRatio="xMidYMid meet"
+            aria-label="Interactive study desk objects"
+          ></svg>
         </div>
       </div>
+
+      <!-- Minimal Floating Interaction Hint -->
+      <div class="desk-hint-bar" aria-hidden="true">
+        <span><span class="hint-dot"></span> Laptop &rarr; Zoom Dev View</span>
+        <span><span class="hint-dot clay"></span> Pen &rarr; Write Ink</span>
+        <span><span class="hint-dot gold"></span> Open Book &rarr; Flip Page</span>
+        <span><span class="hint-dot"></span> Calendar &rarr; Next Month</span>
+      </div>
+
+      <!-- Starting Flip anchor slot seamlessly bridged at lower-right corner of Hero -->
+      <div class="flip-slot flip-slot-hero" data-flip-slot data-flip-label="DESK" data-flip-meta="00" data-flip-accent="sage" data-flip-rot="0" aria-hidden="true"></div>
     </section>
 
+    <!-- Architectural Dashed Scroll Grid Backdrop spanning Chapters 1–4 -->
+    <div class="flip-journey-grid">
+
+    <!-- Sideways Text Band 01 (scrolls Left + live marquee) -->
+    <div class="sideways-track" data-sideways-track data-sideways-dir="left" aria-hidden="true">
+      <div class="sideways-scrub-wrap">
+        <div class="sideways-track-inner">
+          <span>ATTENDANCE &middot; BUFFERS &middot; FOCUS &middot; CLARITY &middot; ATTENDANCE &middot; BUFFERS &middot; FOCUS &middot; CLARITY &middot; </span>
+          <span>ATTENDANCE &middot; BUFFERS &middot; FOCUS &middot; CLARITY &middot; ATTENDANCE &middot; BUFFERS &middot; FOCUS &middot; CLARITY &middot; </span>
+        </div>
+      </div>
+    </div>
+
     <!-- ==================== CHAPTER 1: SUBJECT ATTENDANCE ==================== -->
-    <section id="section-attendance" class="chapter" data-section-bg="#EEF2EC" data-theme-mode="light">
+    <section id="section-attendance" class="chapter" data-section-bg="#EEF2EC" data-theme-mode="light" data-sig-chapter="attendance">
       <div class="chapter-inner">
         <div class="chapter-copy reveal-3d">
-          <span class="chapter-tag">01 / Attendance Buffers</span>
+          <div class="chapter-head-row">
+            <span class="chapter-tag">01 / Attendance Buffers</span>
+            <div class="flip-slot flip-slot-chapter" data-flip-slot data-flip-label="ATTEND" data-flip-meta="01" data-flip-accent="sage" data-flip-rot="-6" aria-hidden="true"></div>
+          </div>
           <h2 class="chapter-title">EVERY SUBJECT TELLS ITS OWN STORY.</h2>
           <p class="chapter-desc">
             No misleading aggregate averages. Track every course individually with its own attendance percentage, target threshold, classes conducted, and exact skip-or-attend buffer.
           </p>
-          <span class="chapter-note">Illustrative interface preview &middot; Real values load after Google Sign-In.</span>
+          <span class="chapter-note">Illustrative preview &middot; Real values load after Google Sign-In.</span>
         </div>
 
-        <div class="preview-card reveal-3d" style="transition-delay:120ms;">
+        <div class="preview-card reveal-3d" style="transition-delay:100ms;">
           <div class="preview-head">
             <span>Subject Attendance</span>
             <span>Individual Tracking</span>
@@ -238,110 +282,157 @@
               <span class="preview-row-name">DBMS</span>
               <span class="preview-pill safe">86% &middot; Can skip 2</span>
             </div>
-            <div class="preview-bar"><span style="width:86%;"></span></div>
+            <div class="preview-bar sig-pulse-bar"><span style="--bar-w:86%;"></span></div>
           </div>
           <div class="preview-row">
             <div class="preview-row-top">
               <span class="preview-row-name">Operating Systems</span>
               <span class="preview-pill risk">71% &middot; Attend next 1</span>
             </div>
-            <div class="preview-bar"><span class="risk" style="width:71%;"></span></div>
+            <div class="preview-bar sig-pulse-bar"><span class="risk" style="--bar-w:71%;"></span></div>
           </div>
           <div class="preview-row">
             <div class="preview-row-top">
               <span class="preview-row-name">Computer Networks</span>
               <span class="preview-pill warn">75% &middot; On edge</span>
             </div>
-            <div class="preview-bar"><span class="warn" style="width:75%;"></span></div>
+            <div class="preview-bar sig-pulse-bar"><span class="warn" style="--bar-w:75%;"></span></div>
           </div>
+          <!-- Rhythmic PulseTrack heartbeat trace -->
+          <svg class="sig-ecg-trace" viewBox="0 0 360 32" aria-hidden="true">
+            <path d="M0,18 H120 L134,18 L144,6 L156,28 L168,12 L176,18 H360" />
+          </svg>
         </div>
       </div>
     </section>
 
+    <!-- Sideways Text Band 02 (scrolls Right + live marquee) -->
+    <div class="sideways-track is-outline" data-sideways-track data-sideways-dir="right" aria-hidden="true">
+      <div class="sideways-scrub-wrap">
+        <div class="sideways-track-inner">
+          <span>TIMETABLE &middot; DAY VIEW &middot; WEEKLY &middot; HOLIDAY MARKER &middot; TIMETABLE &middot; DAY VIEW &middot; WEEKLY &middot; </span>
+          <span>TIMETABLE &middot; DAY VIEW &middot; WEEKLY &middot; HOLIDAY MARKER &middot; TIMETABLE &middot; DAY VIEW &middot; WEEKLY &middot; </span>
+        </div>
+      </div>
+    </div>
+
     <!-- ==================== CHAPTER 2: SMART TIMETABLE ==================== -->
-    <section id="section-timetable" class="chapter" data-section-bg="#F5EFE6" data-theme-mode="light">
+    <section id="section-timetable" class="chapter" data-section-bg="#F5EFE6" data-theme-mode="light" data-sig-chapter="timetable">
       <div class="chapter-inner is-reversed">
         <div class="chapter-copy reveal-3d">
-          <span class="chapter-tag">02 / Smart Timetable</span>
+          <div class="chapter-head-row">
+            <span class="chapter-tag">02 / Smart Timetable</span>
+            <div class="flip-slot flip-slot-chapter" data-flip-slot data-flip-label="PLAN" data-flip-meta="02" data-flip-accent="clay" data-flip-rot="8" aria-hidden="true"></div>
+          </div>
           <h2 class="chapter-title">DAY FOCUS. WEEKLY CLARITY.</h2>
           <p class="chapter-desc">
-            Switch effortlessly between a single-day schedule and your full Monday–Sunday overview. Mark holidays or cancelled classes in one click without hurting attendance percentages.
+            Switch cleanly between a focused single-day schedule and your full Monday–Sunday overview. Mark holidays or cancelled classes in one click without hurting attendance percentages.
           </p>
-          <span class="chapter-note">Live countdowns &middot; Free-period gap detection &middot; 1-click restore.</span>
+          <span class="chapter-note">Click Day / Weekly in the card to preview the split-flap transition.</span>
+          <img src="/static/assets/spot-timetable.svg" alt="" class="chapter-spot-visual spot-visual-parallax" aria-hidden="true" />
         </div>
 
-        <div class="preview-card reveal-3d" style="transition-delay:120ms;">
+        <div class="preview-card reveal-3d" style="transition-delay:100ms;">
           <div class="preview-head">
             <span>Timetable Modes</span>
             <div class="tt-switch-demo">
-              <span class="active">Day View</span>
-              <span>Weekly View</span>
+              <button type="button" class="tt-switch-btn active" data-tt-mode="day">Day View</button>
+              <button type="button" class="tt-switch-btn" data-tt-mode="weekly">Weekly View</button>
             </div>
           </div>
           <div class="tt-holiday-demo">
             <span>HOLIDAY / CANCELLED MARKER</span>
             <span>No attendance impact</span>
           </div>
-          <div class="preview-row">
-            <div class="preview-row-top">
-              <span class="preview-row-name">09:30–10:30 &middot; Algorithms</span>
-              <span class="preview-pill safe">Attended</span>
+          <div id="tt-demo-body" class="tt-demo-body">
+            <div class="preview-row">
+              <div class="preview-row-top">
+                <span class="preview-row-name">09:30–10:30 &middot; Algorithms</span>
+                <span class="preview-pill safe">Attended</span>
+              </div>
             </div>
-          </div>
-          <div class="preview-row">
-            <div class="preview-row-top">
-              <span class="preview-row-name">11:30–13:30 &middot; Systems Lab (2x)</span>
-              <span class="preview-pill warn">Starts soon</span>
+            <div class="preview-row">
+              <div class="preview-row-top">
+                <span class="preview-row-name">11:30–13:30 &middot; Systems Lab (2x)</span>
+                <span class="preview-pill warn">Starts soon</span>
+              </div>
             </div>
           </div>
         </div>
       </div>
     </section>
 
+    <!-- Sideways Text Band 03 (scrolls Left + live marquee) -->
+    <div class="sideways-track" data-sideways-track data-sideways-dir="left" aria-hidden="true">
+      <div class="sideways-scrub-wrap">
+        <div class="sideways-track-inner">
+          <span>ASSIGNMENTS &middot; PRIORITY &middot; SUB-TASKS &middot; DEADLINES &middot; ASSIGNMENTS &middot; PRIORITY &middot; SUB-TASKS &middot; </span>
+          <span>ASSIGNMENTS &middot; PRIORITY &middot; SUB-TASKS &middot; DEADLINES &middot; ASSIGNMENTS &middot; PRIORITY &middot; SUB-TASKS &middot; </span>
+        </div>
+      </div>
+    </div>
+
     <!-- ==================== CHAPTER 3: ASSIGNMENTS & SUB-TASKS ==================== -->
-    <section id="section-tasks" class="chapter" data-section-bg="#F6ECE6" data-theme-mode="light">
+    <section id="section-tasks" class="chapter" data-section-bg="#F6ECE6" data-theme-mode="light" data-sig-chapter="tasks">
       <div class="chapter-inner">
         <div class="chapter-copy reveal-3d">
-          <span class="chapter-tag">03 / Assignments &amp; Deadlines</span>
+          <div class="chapter-head-row">
+            <span class="chapter-tag">03 / Assignments &amp; Deadlines</span>
+            <div class="flip-slot flip-slot-chapter" data-flip-slot data-flip-label="TASKS" data-flip-meta="03" data-flip-accent="clay" data-flip-rot="-5" aria-hidden="true"></div>
+          </div>
           <h2 class="chapter-title">BREAK BIG WORK INTO CALM STEPS.</h2>
           <p class="chapter-desc">
             Organize deadlines by urgency, priority (High / Medium / Low), and weightage. Turn complex lab reports into crisp sub-task checklists with automatic overdue alerts.
           </p>
-          <span class="chapter-note">Priority filters &middot; Closing Soon alerts &middot; Sub-task progress bars.</span>
+          <span class="chapter-note">Click any sub-task in the preview for the physical ink-strike effect.</span>
+          <img src="/static/assets/spot-tasks.svg" alt="" class="chapter-spot-visual spot-visual-parallax" aria-hidden="true" />
         </div>
 
-        <div class="preview-card reveal-3d" style="transition-delay:120ms;">
+        <div class="preview-card reveal-3d" style="transition-delay:100ms;">
           <div class="preview-head">
             <span>Lab 4 &mdash; Graph Algorithms</span>
             <span>20% Weight</span>
           </div>
           <div class="preview-row" style="gap:10px;">
             <div class="preview-row-top">
-              <span class="preview-pill risk">High Priority</span>
+              <span class="preview-pill risk sig-ribbon">High Priority</span>
               <span class="preview-pill warn">Due tomorrow</span>
             </div>
-            <div class="task-sub-row done">
+            <button type="button" class="task-sub-row done">
               <span class="task-check checked">&check;</span>
-              <span>Implement Dijkstra traversal</span>
-            </div>
-            <div class="task-sub-row done">
+              <span class="task-text">Implement Dijkstra traversal</span>
+            </button>
+            <button type="button" class="task-sub-row done">
               <span class="task-check checked">&check;</span>
-              <span>Run runtime benchmarks</span>
-            </div>
-            <div class="task-sub-row">
+              <span class="task-text">Run runtime benchmarks</span>
+            </button>
+            <button type="button" class="task-sub-row">
               <span class="task-check"></span>
-              <span>Write complexity summary</span>
-            </div>
+              <span class="task-text">Write complexity summary</span>
+            </button>
           </div>
         </div>
       </div>
     </section>
 
+    <!-- Sideways Text Band 04 (scrolls Right + live marquee) -->
+    <div class="sideways-track is-on-dark is-outline" data-sideways-track data-sideways-dir="right" aria-hidden="true">
+      <div class="sideways-scrub-wrap">
+        <div class="sideways-track-inner">
+          <span>90-DAY STREAK &middot; CONSISTENCY &middot; MOMENTUM &middot; 90-DAY STREAK &middot; CONSISTENCY &middot; MOMENTUM &middot; </span>
+          <span>90-DAY STREAK &middot; CONSISTENCY &middot; MOMENTUM &middot; 90-DAY STREAK &middot; CONSISTENCY &middot; MOMENTUM &middot; </span>
+        </div>
+      </div>
+    </div>
+
     <!-- ==================== CHAPTER 4: 90-DAY CONSISTENCY HEATMAP ==================== -->
-    <section id="section-heatmap" class="chapter" data-section-bg="#1C1917" data-theme-mode="dark">
+    <section id="section-heatmap" class="chapter" data-section-bg="#1C1917" data-theme-mode="dark" data-sig-chapter="heatmap">
       <div class="chapter-inner is-reversed">
         <div class="chapter-copy reveal-3d">
-          <span class="chapter-tag">04 / 90-Day Consistency</span>
+          <div class="chapter-head-row">
+            <span class="chapter-tag">04 / 90-Day Consistency</span>
+            <div class="flip-slot flip-slot-chapter is-dark-slot" data-flip-slot data-flip-label="STREAK" data-flip-meta="04" data-flip-accent="gold" data-flip-rot="6" aria-hidden="true"></div>
+          </div>
           <h2 class="chapter-title">WATCH YOUR HABITS COMPOUND.</h2>
           <p class="chapter-desc">
             Every attended class and completed assignment lights up your personal 90-day streak grid—bridging warm editorial calm directly into PulseTrack&rsquo;s Espresso &amp; Sand dashboard.
@@ -353,13 +444,13 @@
           </div>
         </div>
 
-        <div class="preview-card reveal-3d" style="transition-delay:120ms;">
-          <div class="preview-head" style="color:#EDE8E0;">
+        <div class="preview-card reveal-3d" style="transition-delay:100ms;">
+          <div class="preview-head">
             <span>Consistency Grid</span>
-            <span>Preview</span>
+            <span>Hover for ripple</span>
           </div>
           <div id="hm-preview-grid" class="hm-preview-grid" aria-hidden="true"></div>
-          <div style="display:flex;justify-content:space-between;align-items:center;font-family:'Share Tech Mono',monospace;font-size:10px;color:#A69D91;">
+          <div class="hm-meta-bar">
             <span>Attendance + Completed Tasks</span>
             <span>Less &#9632;&#9632;&#9632;&#9632; More</span>
           </div>
@@ -367,13 +458,10 @@
       </div>
     </section>
 
-    <!-- ==================== FINAL SECTION: GOOGLE SIGN-IN ==================== -->
+    <!-- ==================== FINAL SECTION: DARK ESPRESSO & SAND GOOGLE SIGN-IN ==================== -->
     <section id="section-signin" class="v4-signin-section" data-section-bg="#161412" data-theme-mode="dark">
       <div class="v4-signin-card reveal-3d">
-        <div class="v4-signin-brand">
-          <img src="/static/assets/logo_kit/pulse-core-mark-transparent.svg" alt="PulseTrack mark" />
-          <span>PULSETRACK</span>
-        </div>
+        <div class="flip-slot flip-slot-signin is-dark-slot" data-flip-slot data-flip-label="ENTER" data-flip-meta="GO" data-flip-accent="gold" data-flip-rot="0" aria-hidden="true"></div>
 
         <div>
           <h2 class="v4-signin-heading">Sign in to PulseTrack</h2>
@@ -393,6 +481,8 @@
         </div>
       </div>
     </section>
+
+    </div><!-- /.flip-journey-grid -->
   </main>
 
   <footer class="v4-footer" role="contentinfo">
@@ -404,6 +494,6 @@
     </div>
   </footer>
 
-  <script src="/static/v4-landing.js"></script>
+  <script type="module" src="/static/v4-landing.js"></script>
 </body>
 </html>

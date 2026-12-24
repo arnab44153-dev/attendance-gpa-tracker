@@ -2967,3 +2967,97 @@ textarea:focus-visible,
     display: none !important;
   }
 }
+
+/* ============================================================
+   PULSETRACK v4.0 — INNER PAGE SIGNATURE ANIMATIONS
+   Matte, restrained, GPU-composited, reduced-motion safe.
+   ============================================================ */
+@keyframes ptBarKineticFill {
+  from { transform: scaleX(0); opacity: 0.65; }
+  to { transform: scaleX(1); opacity: 1; }
+}
+
+.progress-fill {
+  transform-origin: left center;
+  animation: ptBarKineticFill 680ms var(--ease) both;
+}
+
+.btn-safe:active,
+.btn-danger:active,
+.btn-ghost:active,
+.btn-primary:active {
+  transform: scale(0.96);
+  transition-duration: 90ms;
+}
+
+/* Timetable mechanical split-flap reveal on Day / Weekly switch */
+@keyframes ptSplitFlap {
+  from {
+    opacity: 0.25;
+    transform: perspective(800px) rotateX(-12deg) translateY(8px);
+  }
+  to {
+    opacity: 1;
+    transform: perspective(800px) rotateX(0deg) translateY(0);
+  }
+}
+
+#today-list.weekly-grid > *,
+#today-list.card-grid > *,
+.timeline-list .timeline-item {
+  animation: ptSplitFlap 360ms var(--ease) both;
+}
+
+#today-list > *:nth-child(2),
+.timeline-list .timeline-item:nth-child(2) { animation-delay: 40ms; }
+#today-list > *:nth-child(3),
+.timeline-list .timeline-item:nth-child(3) { animation-delay: 80ms; }
+#today-list > *:nth-child(4),
+.timeline-list .timeline-item:nth-child(4) { animation-delay: 120ms; }
+#today-list > *:nth-child(5),
+.timeline-list .timeline-item:nth-child(5) { animation-delay: 160ms; }
+#today-list > *:nth-child(6),
+.timeline-list .timeline-item:nth-child(6) { animation-delay: 200ms; }
+
+/* Assignments physical ink-strike line draw */
+.today-asg-title {
+  position: relative;
+}
+
+.today-asg-row.is-completed .today-asg-title {
+  transition: opacity 220ms var(--ease);
+}
+
+.asg-check-btn {
+  transition: transform 200ms cubic-bezier(0.34, 1.56, 0.64, 1), background-color 180ms ease, border-color 180ms ease;
+}
+
+.asg-check-btn:active {
+  transform: scale(0.88);
+}
+
+/* Heatmap staggered subtle wave ignition & cell pop */
+@keyframes ptCellWave {
+  from { opacity: 0.35; transform: scale(0.76); }
+  to { opacity: 1; transform: scale(1); }
+}
+
+.heatmap-grid .hm-cell {
+  animation: ptCellWave 420ms var(--ease) both;
+  transition: transform 150ms cubic-bezier(0.34, 1.56, 0.64, 1), border-color 150ms ease;
+}
+
+.heatmap-grid .hm-cell:hover,
+.heatmap-grid .hm-cell:focus-visible {
+  transform: scale(1.24);
+  z-index: 2;
+}
+
+/* Priority ribbon subtle unfold */
+.asg-tags-row .badge {
+  transition: transform 180ms var(--ease), background-color 180ms ease;
+}
+
+.asg-tags-row .badge:hover {
+  transform: translateY(-1px);
+}
