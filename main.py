@@ -262,6 +262,11 @@ def serve_login(request: Request):
     return FileResponse(STATIC_DIR / "login.html")
 
 
+@app.get("/developer")
+def serve_developer():
+    return FileResponse(STATIC_DIR / "developer.html")
+
+
 @app.get("/dashboard")
 def serve_dashboard(request: Request):
     if not get_optional_user(request):

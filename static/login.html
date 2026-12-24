@@ -3,270 +3,407 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>Sign In — PulseTrack</title>
+  <title>PulseTrack v4.0 — Master Every Class. Own Your Semester.</title>
+  <link rel="icon" type="image/svg+xml" href="/static/assets/logo_kit/favicon.svg" />
   <link rel="stylesheet" href="/static/fonts.css" />
-  <link rel="stylesheet" href="/static/styles.css" />
-  <script src="/static/theme.js"></script>
+  <link rel="stylesheet" href="/static/v4-landing.css" />
   <script id="gsi-script" src="https://accounts.google.com/gsi/client" async defer onerror="window.gsiScriptFailed = true"></script>
 </head>
-<body class="login-page">
-  <header class="login-topbar">
-    <div class="brand-btn" style="cursor:default;">
-      <span class="brand-mark" aria-hidden="true">
-        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
-          <polyline points="2 12 6.5 12 9.5 4.5 14 19.5 17 12 22 12"></polyline>
-        </svg>
-      </span>
-      <span class="brand-title">PulseTrack</span>
-      <span class="version-pill">v3.3</span>
+<body class="v4-body is-preloading">
+
+  <!-- ==================== 01 / LOGO CUTOUT PRE-LOADER ==================== -->
+  <div id="preloader" class="preloader" aria-hidden="true">
+    <div class="preloader-curtain"></div>
+    <span class="preloader-letter preloader-letter-p">P</span>
+    <div id="preloader-logo-flyer" class="preloader-logo-flyer">
+      <img src="/static/assets/logo_kit/pulse-core-mark-transparent.svg" alt="" />
     </div>
-    <button type="button" class="theme-toggle-btn" id="login-theme-toggle" data-theme-toggle aria-label="Switch to light mode" title="Switch to light mode">
-      <svg class="svg-icon icon-sun hidden" viewBox="0 0 24 24" aria-hidden="true">
-        <circle cx="12" cy="12" r="4"></circle>
-        <path d="M12 2v2M12 20v2M4.93 4.93l1.41 1.41M17.66 17.66l1.41 1.41M2 12h2M20 12h2M4.93 19.07l1.41-1.41M17.66 6.34l1.41-1.41"></path>
-      </svg>
-      <svg class="svg-icon icon-moon" viewBox="0 0 24 24" aria-hidden="true">
-        <path d="M21 12.79A9 9 0 1 1 11.21 3 7 7 0 0 0 21 12.79z"></path>
-      </svg>
-    </button>
+    <span class="preloader-letter preloader-letter-t">T</span>
+    <button type="button" id="preloader-skip" class="preloader-skip">Skip &rarr;</button>
+  </div>
+
+  <!-- Ambient Dust Motes Canvas & Soft Atmospheric Vignette -->
+  <canvas id="dust-canvas" aria-hidden="true"></canvas>
+  <div class="v4-vignette" aria-hidden="true"></div>
+
+  <!-- Unique Lerped Custom Cursor (Desktop fine pointer only) -->
+  <div id="v4-cursor" class="v4-cursor" aria-hidden="true">
+    <div class="v4-cursor-ring">
+      <span class="v4-cursor-dot"></span>
+      <span id="v4-cursor-label" class="v4-cursor-label"></span>
+    </div>
+  </div>
+
+  <!-- Fixed Editorial Top Header -->
+  <header id="v4-header" class="v4-header">
+    <a href="#section-desk" class="v4-brand-lockup" aria-label="PulseTrack Home">
+      <img
+        id="header-logo-target"
+        class="v4-header-logo"
+        src="/static/assets/logo_kit/pulse-core-mark-transparent.svg"
+        alt="PulseTrack Pulse Core logo"
+      />
+      <div id="header-brand-meta" class="v4-brand-meta">
+        <span class="v4-brand-wordmark">PULSETRACK</span>
+        <span class="v4-brand-sub">
+          <span class="live-dot" aria-hidden="true"></span>
+          v4.0 &middot; Student Workspace
+        </span>
+      </div>
+    </a>
+    <a href="#section-signin" class="v4-signin-jump" data-magnetic>
+      Sign In &darr;
+    </a>
   </header>
 
-  <main class="login-main">
-    <section class="login-showcase" aria-label="About PulseTrack">
-      <span class="login-eyebrow">
-        <span class="login-eyebrow-dot" aria-hidden="true"></span>
-        STUDENT ACADEMIC WORKSPACE
-      </span>
-      <h1 class="login-hero-title">
-        Stay ahead of every class, deadline, and <span class="login-hero-accent">attendance target</span>.
-      </h1>
-      <p class="login-hero-sub">
-        PulseTrack brings your subject-by-subject attendance buffers, daily timetable, assignment checklists, and consistency streaks into one calm, distraction-free dashboard.
-      </p>
+  <!-- Connected 3D Vertical Scroll Progress Rail (Right Edge) -->
+  <aside id="scroll-rail-wrap" class="scroll-rail-wrap" aria-label="Page sections">
+    <nav class="scroll-rail">
+      <div class="scroll-rail-track" aria-hidden="true">
+        <div id="scroll-rail-fill" class="scroll-rail-fill"></div>
+      </div>
+      <button type="button" class="rail-node is-active" data-target="section-desk">
+        <span class="rail-node-label">Desk</span>
+        <span class="rail-node-dot"></span>
+      </button>
+      <button type="button" class="rail-node" data-target="section-attendance">
+        <span class="rail-node-label">Attendance</span>
+        <span class="rail-node-dot"></span>
+      </button>
+      <button type="button" class="rail-node" data-target="section-timetable">
+        <span class="rail-node-label">Timetable</span>
+        <span class="rail-node-dot"></span>
+      </button>
+      <button type="button" class="rail-node" data-target="section-tasks">
+        <span class="rail-node-label">Tasks</span>
+        <span class="rail-node-dot"></span>
+      </button>
+      <button type="button" class="rail-node" data-target="section-heatmap">
+        <span class="rail-node-label">Heatmap</span>
+        <span class="rail-node-dot"></span>
+      </button>
+      <button type="button" class="rail-node" data-target="section-signin">
+        <span class="rail-node-label">Sign In</span>
+        <span class="rail-node-dot"></span>
+      </button>
+    </nav>
+  </aside>
 
-      <div class="login-wave-box">
-        <svg viewBox="0 0 560 72" width="100%" height="72" role="img" aria-label="PulseTrack waveform motif">
-          <line x1="0" y1="36" x2="560" y2="36" stroke="var(--border)" stroke-width="1" stroke-dasharray="4 6"></line>
-          <polyline
-            fill="none"
-            stroke="var(--primary)"
-            stroke-width="2"
-            stroke-linecap="round"
-            stroke-linejoin="round"
-            points="0,36 72,36 92,36 106,18 122,54 138,10 154,60 168,36 220,36 250,36 264,24 278,48 294,20 308,52 322,36 392,36 418,36 432,14 446,56 462,28 476,36 560,36"
-          ></polyline>
-          <circle cx="138" cy="10" r="3.5" fill="var(--safe)"></circle>
-          <circle cx="294" cy="20" r="3.5" fill="var(--primary)"></circle>
-          <circle cx="432" cy="14" r="3.5" fill="var(--info)"></circle>
-        </svg>
+  <main>
+    <!-- ==================== HERO: LIVING 3D INTERACTIVE DESK ==================== -->
+    <section id="section-desk" class="v4-hero" data-section-bg="#FBF7F2" data-theme-mode="light">
+      <div id="hero-copy" class="hero-copy">
+        <div class="hero-eyebrow">
+          <span class="hint-dot"></span>
+          <span>Calm Academic Focus &middot; Built for Real Semesters</span>
+        </div>
+        <h1 class="hero-title">
+          MASTER EVERY CLASS.<br />
+          <span class="hero-title-accent">OWN YOUR SEMESTER.</span>
+        </h1>
+        <p class="hero-sub">
+          Subject-by-subject attendance buffers, smart timetables, assignment checklists, and 90-day consistency streaks—laid out like your favorite study desk.
+        </p>
+      </div>
 
-        <div class="login-feature-grid">
-          <div class="login-feature-item">
-            <div class="login-feature-title">
-              <svg class="svg-icon" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="9"></circle><path d="M9 12l2 2 4-4"></path></svg>
-              <span>Subject Attendance</span>
-            </div>
-            <p class="login-feature-desc">Know exactly how many classes you can miss or must attend for each subject.</p>
+      <div class="desk-stage-wrap">
+        <div id="desk-stage" class="desk-stage">
+          <img
+            src="/static/assets/desk-hero.jpeg"
+            alt="Warm hand-drawn study desk with laptop, pen, open notebook, glasses, coffee mug, and calendar"
+            class="desk-base-img"
+            draggable="false"
+          />
+
+          <!-- Gentle wind breeze sway layers -->
+          <div class="desk-plant-breeze" aria-hidden="true"></div>
+          <div class="desk-clip-breeze" aria-hidden="true"></div>
+
+          <!-- Warm curling coffee steam SVG -->
+          <svg class="coffee-steam" viewBox="0 0 60 80" aria-hidden="true">
+            <path d="M18 72 C10 56, 26 42, 16 24 C10 14, 18 6, 18 4"></path>
+            <path d="M32 72 C40 52, 22 38, 34 20 C40 12, 30 4, 30 2"></path>
+            <path d="M44 72 C38 56, 50 44, 42 26 C38 18, 44 10, 46 6"></path>
+          </svg>
+
+          <!-- 1. Laptop Screen -> Hover Developer Details / Click /developer -->
+          <a
+            href="/developer"
+            class="desk-hotspot hs-laptop"
+            data-cursor-label="DEV DETAILS"
+            aria-label="Open Developer Details"
+          >
+            <span class="hs-laptop-alive" aria-hidden="true"></span>
+            <span class="hs-laptop-tooltip" aria-hidden="true">
+              <strong>Arnab Mahato</strong>
+              <span>PulseTrack Creator &middot; Click for Dev Details &rarr;</span>
+            </span>
+          </a>
+
+          <!-- 2. Closed Sage Notebook (left foreground subtle lift) -->
+          <button
+            type="button"
+            class="desk-hotspot hs-closed-book"
+            data-cursor-label="NOTES"
+            aria-label="Closed study notebook"
+          ></button>
+
+          <!-- 3. Pen -> Hover lifts & draws animated ink strokes -->
+          <button
+            type="button"
+            id="hs-pen"
+            class="desk-hotspot hs-pen"
+            data-cursor-label="WRITE INK"
+            aria-label="Hover pen to sketch ink strokes"
+          >
+            <svg class="hs-pen-ink" viewBox="0 0 180 90" aria-hidden="true">
+              <path d="M6 68 C32 42, 54 66, 78 36 C100 10, 126 52, 152 24 C162 14, 170 22, 176 18"></path>
+              <path d="M18 78 L98 62 L144 48"></path>
+            </svg>
+          </button>
+
+          <!-- 4. Open Notebook -> Hover triggers 3D page turn -->
+          <button
+            type="button"
+            class="desk-hotspot hs-notebook"
+            data-cursor-label="FLIP PAGE"
+            aria-label="Hover open notebook to turn page"
+          >
+            <span class="hs-notebook-peek" aria-hidden="true">
+              <span>ATT. 86%</span>
+            </span>
+            <span class="notebook-leaf" aria-hidden="true">
+              <span class="notebook-leaf-title">Study Plan &middot; Week</span>
+              <span class="notebook-leaf-line is-sage"></span>
+              <span class="notebook-leaf-line is-clay"></span>
+              <span class="notebook-leaf-line"></span>
+            </span>
+          </button>
+
+          <!-- 5. Glasses -> Subtle tilt & warm glint -->
+          <button
+            type="button"
+            class="desk-hotspot hs-glasses"
+            data-cursor-label="FOCUS"
+            aria-label="Reading glasses"
+          ></button>
+
+          <!-- 6. Coffee Mug -> Intensifies rising steam -->
+          <button
+            type="button"
+            id="hs-mug"
+            class="desk-hotspot hs-mug"
+            data-cursor-label="WARM STEAM"
+            aria-label="Coffee mug"
+          ></button>
+
+          <!-- 7. Desk Calendar -> Flips today's date badge -->
+          <button
+            type="button"
+            class="desk-hotspot hs-calendar"
+            data-cursor-label="TODAY"
+            aria-label="Desk calendar"
+          >
+            <span id="hs-calendar-today" class="hs-calendar-today" aria-hidden="true"></span>
+          </button>
+        </div>
+
+        <div class="desk-hint-bar" aria-hidden="true">
+          <span><span class="hint-dot"></span> Hover Laptop &rarr; Dev Details</span>
+          <span><span class="hint-dot clay"></span> Pen &rarr; Ink Stroke</span>
+          <span><span class="hint-dot gold"></span> Open Notebook &rarr; Flip Page</span>
+        </div>
+      </div>
+    </section>
+
+    <!-- ==================== CHAPTER 1: SUBJECT ATTENDANCE ==================== -->
+    <section id="section-attendance" class="chapter" data-section-bg="#EEF2EC" data-theme-mode="light">
+      <div class="chapter-inner">
+        <div class="chapter-copy reveal-3d">
+          <span class="chapter-tag">01 / Attendance Buffers</span>
+          <h2 class="chapter-title">EVERY SUBJECT TELLS ITS OWN STORY.</h2>
+          <p class="chapter-desc">
+            No misleading aggregate averages. Track every course individually with its own attendance percentage, target threshold, classes conducted, and exact skip-or-attend buffer.
+          </p>
+          <span class="chapter-note">Illustrative interface preview &middot; Real values load after Google Sign-In.</span>
+        </div>
+
+        <div class="preview-card reveal-3d" style="transition-delay:120ms;">
+          <div class="preview-head">
+            <span>Subject Attendance</span>
+            <span>Individual Tracking</span>
           </div>
-          <div class="login-feature-item">
-            <div class="login-feature-title">
-              <svg class="svg-icon" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="9"></circle><polyline points="12 7 12 12 15.5 14"></polyline></svg>
-              <span>Smart Timetable</span>
+          <div class="preview-row">
+            <div class="preview-row-top">
+              <span class="preview-row-name">DBMS</span>
+              <span class="preview-pill safe">86% &middot; Can skip 2</span>
             </div>
-            <p class="login-feature-desc">Day and weekly schedule with live reminders, free periods, and holiday markers.</p>
+            <div class="preview-bar"><span style="width:86%;"></span></div>
           </div>
-          <div class="login-feature-item">
-            <div class="login-feature-title">
-              <svg class="svg-icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M9 11l3 3L22 4"></path><path d="M21 12v7a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h11"></path></svg>
-              <span>Assignments &amp; Tasks</span>
+          <div class="preview-row">
+            <div class="preview-row-top">
+              <span class="preview-row-name">Operating Systems</span>
+              <span class="preview-pill risk">71% &middot; Attend next 1</span>
             </div>
-            <p class="login-feature-desc">Priority tags, weightage, sub-task checklists, and deadline urgency alerts.</p>
+            <div class="preview-bar"><span class="risk" style="width:71%;"></span></div>
           </div>
-          <div class="login-feature-item">
-            <div class="login-feature-title">
-              <svg class="svg-icon" viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="4" width="18" height="17" rx="2"></rect><path d="M8 14l3-3 2 2 4-4"></path></svg>
-              <span>Consistency Heatmap</span>
+          <div class="preview-row">
+            <div class="preview-row-top">
+              <span class="preview-row-name">Computer Networks</span>
+              <span class="preview-pill warn">75% &middot; On edge</span>
             </div>
-            <p class="login-feature-desc">90-day daily activity grid tracking classes attended, tasks completed, and streaks.</p>
+            <div class="preview-bar"><span class="warn" style="width:75%;"></span></div>
           </div>
         </div>
       </div>
     </section>
 
-    <section class="login-card" aria-label="Sign in">
-      <div class="login-card-brand">
-        <span class="brand-mark" style="width:40px;height:40px;border-radius:12px;" aria-hidden="true">
-          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" style="width:20px;height:20px;">
-            <polyline points="2 12 6.5 12 9.5 4.5 14 19.5 17 12 22 12"></polyline>
-          </svg>
-        </span>
-        <div>
-          <div class="login-card-title">PulseTrack</div>
-          <span class="mono muted" style="font-size:11px;">Student Portal &middot; v3.3</span>
+    <!-- ==================== CHAPTER 2: SMART TIMETABLE ==================== -->
+    <section id="section-timetable" class="chapter" data-section-bg="#F5EFE6" data-theme-mode="light">
+      <div class="chapter-inner is-reversed">
+        <div class="chapter-copy reveal-3d">
+          <span class="chapter-tag">02 / Smart Timetable</span>
+          <h2 class="chapter-title">DAY FOCUS. WEEKLY CLARITY.</h2>
+          <p class="chapter-desc">
+            Switch effortlessly between a single-day schedule and your full Monday–Sunday overview. Mark holidays or cancelled classes in one click without hurting attendance percentages.
+          </p>
+          <span class="chapter-note">Live countdowns &middot; Free-period gap detection &middot; 1-click restore.</span>
+        </div>
+
+        <div class="preview-card reveal-3d" style="transition-delay:120ms;">
+          <div class="preview-head">
+            <span>Timetable Modes</span>
+            <div class="tt-switch-demo">
+              <span class="active">Day View</span>
+              <span>Weekly View</span>
+            </div>
+          </div>
+          <div class="tt-holiday-demo">
+            <span>HOLIDAY / CANCELLED MARKER</span>
+            <span>No attendance impact</span>
+          </div>
+          <div class="preview-row">
+            <div class="preview-row-top">
+              <span class="preview-row-name">09:30–10:30 &middot; Algorithms</span>
+              <span class="preview-pill safe">Attended</span>
+            </div>
+          </div>
+          <div class="preview-row">
+            <div class="preview-row-top">
+              <span class="preview-row-name">11:30–13:30 &middot; Systems Lab (2x)</span>
+              <span class="preview-pill warn">Starts soon</span>
+            </div>
+          </div>
         </div>
       </div>
+    </section>
 
-      <div>
-        <h2 class="login-card-heading">Sign in to your account</h2>
-        <p class="login-card-sub">Use your Google account to access your personal attendance logs, timetable, and assignment tracker.</p>
+    <!-- ==================== CHAPTER 3: ASSIGNMENTS & SUB-TASKS ==================== -->
+    <section id="section-tasks" class="chapter" data-section-bg="#F6ECE6" data-theme-mode="light">
+      <div class="chapter-inner">
+        <div class="chapter-copy reveal-3d">
+          <span class="chapter-tag">03 / Assignments &amp; Deadlines</span>
+          <h2 class="chapter-title">BREAK BIG WORK INTO CALM STEPS.</h2>
+          <p class="chapter-desc">
+            Organize deadlines by urgency, priority (High / Medium / Low), and weightage. Turn complex lab reports into crisp sub-task checklists with automatic overdue alerts.
+          </p>
+          <span class="chapter-note">Priority filters &middot; Closing Soon alerts &middot; Sub-task progress bars.</span>
+        </div>
+
+        <div class="preview-card reveal-3d" style="transition-delay:120ms;">
+          <div class="preview-head">
+            <span>Lab 4 &mdash; Graph Algorithms</span>
+            <span>20% Weight</span>
+          </div>
+          <div class="preview-row" style="gap:10px;">
+            <div class="preview-row-top">
+              <span class="preview-pill risk">High Priority</span>
+              <span class="preview-pill warn">Due tomorrow</span>
+            </div>
+            <div class="task-sub-row done">
+              <span class="task-check checked">&check;</span>
+              <span>Implement Dijkstra traversal</span>
+            </div>
+            <div class="task-sub-row done">
+              <span class="task-check checked">&check;</span>
+              <span>Run runtime benchmarks</span>
+            </div>
+            <div class="task-sub-row">
+              <span class="task-check"></span>
+              <span>Write complexity summary</span>
+            </div>
+          </div>
+        </div>
       </div>
+    </section>
 
-      <div id="google-section" class="google-box">
-        <div class="status-note">Loading Google Sign-In...</div>
+    <!-- ==================== CHAPTER 4: 90-DAY CONSISTENCY HEATMAP ==================== -->
+    <section id="section-heatmap" class="chapter" data-section-bg="#1C1917" data-theme-mode="dark">
+      <div class="chapter-inner is-reversed">
+        <div class="chapter-copy reveal-3d">
+          <span class="chapter-tag">04 / 90-Day Consistency</span>
+          <h2 class="chapter-title">WATCH YOUR HABITS COMPOUND.</h2>
+          <p class="chapter-desc">
+            Every attended class and completed assignment lights up your personal 90-day streak grid—bridging warm editorial calm directly into PulseTrack&rsquo;s Espresso &amp; Sand dashboard.
+          </p>
+          <div class="hm-stats-row">
+            <span class="hm-stat-pill">90-Day Window</span>
+            <span class="hm-stat-pill">Live Streaks</span>
+            <span class="hm-stat-pill">Espresso &amp; Sand / Nordic Mist</span>
+          </div>
+        </div>
+
+        <div class="preview-card reveal-3d" style="transition-delay:120ms;">
+          <div class="preview-head" style="color:#EDE8E0;">
+            <span>Consistency Grid</span>
+            <span>Preview</span>
+          </div>
+          <div id="hm-preview-grid" class="hm-preview-grid" aria-hidden="true"></div>
+          <div style="display:flex;justify-content:space-between;align-items:center;font-family:'Share Tech Mono',monospace;font-size:10px;color:#A69D91;">
+            <span>Attendance + Completed Tasks</span>
+            <span>Less &#9632;&#9632;&#9632;&#9632; More</span>
+          </div>
+        </div>
       </div>
+    </section>
 
-      <div id="login-error" class="error-msg hidden" role="alert"></div>
+    <!-- ==================== FINAL SECTION: GOOGLE SIGN-IN ==================== -->
+    <section id="section-signin" class="v4-signin-section" data-section-bg="#161412" data-theme-mode="dark">
+      <div class="v4-signin-card reveal-3d">
+        <div class="v4-signin-brand">
+          <img src="/static/assets/logo_kit/pulse-core-mark-transparent.svg" alt="PulseTrack mark" />
+          <span>PULSETRACK</span>
+        </div>
 
-      <div class="login-security-note">
-        <svg class="svg-icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"></path></svg>
-        <span>Authenticated exclusively through Google Identity Services with signed HTTP-only session cookies. Your data is isolated to your account.</span>
+        <div>
+          <h2 class="v4-signin-heading">Sign in to PulseTrack</h2>
+          <p class="v4-signin-sub">
+            Continue with your Google account to open your private attendance tracker, smart timetable, and assignment workspace.
+          </p>
+        </div>
+
+        <div id="google-section" class="google-box">
+          <div class="status-note">Loading Google Sign-In...</div>
+        </div>
+
+        <div id="login-error" class="error-msg hidden" role="alert"></div>
+
+        <div class="signin-security">
+          Google Identity Services only &middot; Signed HTTP-only cookies &middot; Private per-user data isolation.
+        </div>
       </div>
     </section>
   </main>
 
-  <footer class="site-footer" role="contentinfo">
-    <div class="footer-bottom" style="border-top:none;padding-top:16px;">
-      <span>&copy; 2026 PulseTrack &middot; Version 3.3</span>
-      <div style="display:flex;gap:16px;flex-wrap:wrap;align-items:center;">
-        <button type="button" class="footer-link" style="font-size:12px;" data-legal="about">About</button>
-        <button type="button" class="footer-link" style="font-size:12px;" data-legal="terms">Terms</button>
-        <button type="button" class="footer-link" style="font-size:12px;" data-legal="privacy">Privacy</button>
-        <a class="footer-link" style="font-size:12px;" href="https://github.com/arnab44153-dev/attendance-gpa-tracker" target="_blank" rel="noopener noreferrer">GitHub</a>
-      </div>
+  <footer class="v4-footer" role="contentinfo">
+    <span>&copy; 2026 PulseTrack &middot; Version 4.0 &middot; Created by Arnab Mahato</span>
+    <div class="v4-footer-links">
+      <a href="/developer">Developer Details</a>
+      <a href="https://github.com/arnab44153-dev/attendance-gpa-tracker" target="_blank" rel="noopener noreferrer">GitHub</a>
+      <a href="#section-desk">Back to Desk &uarr;</a>
     </div>
   </footer>
 
-  <div id="modal-root" class="modal-backdrop hidden" role="dialog" aria-modal="true"></div>
-
-  <script src="/static/legal.js"></script>
-  <script>
-    const errBox = document.getElementById("login-error");
-    const GSI_TIMEOUT_MS = 8000;
-    let gsiPollTimer = null;
-    let currentCfg = null;
-
-    function showError(msg) {
-      errBox.textContent = msg;
-      errBox.classList.remove("hidden");
-    }
-
-    function renderGoogleFallback(message) {
-      const box = document.getElementById("google-section");
-      box.innerHTML = `
-        <div class="status-note">
-          <div>${message}</div>
-          <button type="button" id="btn-retry-google" class="btn btn-secondary btn-sm" style="margin-top:10px;">
-            Retry Google Sign-In
-          </button>
-        </div>
-      `;
-      document.getElementById("btn-retry-google").addEventListener("click", reloadGsiScript);
-    }
-
-    function reloadGsiScript() {
-      window.gsiScriptFailed = false;
-      const oldScript = document.getElementById("gsi-script");
-      if (oldScript) oldScript.remove();
-
-      const box = document.getElementById("google-section");
-      box.innerHTML = `<div class="status-note">Loading Google Sign-In...</div>`;
-
-      const script = document.createElement("script");
-      script.id = "gsi-script";
-      script.src = "https://accounts.google.com/gsi/client";
-      script.async = true;
-      script.defer = true;
-      script.onerror = () => { window.gsiScriptFailed = true; };
-      document.head.appendChild(script);
-
-      initGoogleButton();
-    }
-
-    async function handleGoogleCredential(response) {
-      errBox.classList.add("hidden");
-      try {
-        const res = await fetch("/api/auth/google", {
-          method: "POST",
-          headers: { "Content-Type": "application/json" },
-          body: JSON.stringify({ credential: response.credential }),
-        });
-        const data = await res.json();
-        if (!res.ok) throw new Error(data.detail || "Google sign-in failed");
-        window.location.href = "/dashboard";
-      } catch (err) {
-        showError(err.message);
-      }
-    }
-
-    function renderGsiButton(cfg) {
-      const box = document.getElementById("google-section");
-      if (!window.google || !window.google.accounts || !window.google.accounts.id || !cfg) return;
-      box.innerHTML = "";
-      const isLight = (window.PulseTrackTheme && window.PulseTrackTheme.get() === "light");
-      const btnWidth = Math.min(340, Math.max(240, Math.floor((box.clientWidth || 320) - 8)));
-      window.google.accounts.id.initialize({
-        client_id: cfg.google_client_id,
-        callback: handleGoogleCredential,
-      });
-      window.google.accounts.id.renderButton(box, {
-        theme: isLight ? "outline" : "filled_black",
-        size: "large",
-        shape: "rectangular",
-        width: btnWidth,
-        text: "continue_with",
-      });
-    }
-
-    async function initGoogleButton() {
-      const box = document.getElementById("google-section");
-      if (gsiPollTimer) {
-        clearInterval(gsiPollTimer);
-        gsiPollTimer = null;
-      }
-
-      try {
-        const res = await fetch("/api/auth/config");
-        if (!res.ok) throw new Error("Config request failed");
-        const cfg = await res.json();
-        currentCfg = cfg;
-
-        if (!cfg.google_enabled) {
-          box.innerHTML = `<div class="status-note">Add <code>GOOGLE_CLIENT_ID</code> in environment settings to enable Google Sign-In.</div>`;
-          return;
-        }
-
-        const startedAt = Date.now();
-        if (window.google && window.google.accounts && window.google.accounts.id) {
-          renderGsiButton(cfg);
-          return;
-        }
-
-        gsiPollTimer = setInterval(() => {
-          if (window.google && window.google.accounts && window.google.accounts.id) {
-            clearInterval(gsiPollTimer);
-            gsiPollTimer = null;
-            renderGsiButton(cfg);
-          } else if (window.gsiScriptFailed || Date.now() - startedAt >= GSI_TIMEOUT_MS) {
-            clearInterval(gsiPollTimer);
-            gsiPollTimer = null;
-            const message = window.gsiScriptFailed
-              ? "Google Sign-In could not load (blocked or offline). Please check your connection and retry."
-              : "Google Sign-In timed out. Check your connection or ad blocker, then retry.";
-            renderGoogleFallback(message);
-          }
-        }, 100);
-      } catch (_) {
-        renderGoogleFallback("Could not load Google Sign-In config.");
-      }
-    }
-
-    window.addEventListener("pulsetrack:themechange", () => {
-      if (currentCfg && currentCfg.google_enabled) {
-        renderGsiButton(currentCfg);
-      }
-    });
-
-    initGoogleButton();
-  </script>
+  <script src="/static/v4-landing.js"></script>
 </body>
 </html>

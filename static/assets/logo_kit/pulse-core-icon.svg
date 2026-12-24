@@ -1,0 +1,6 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512" role="img" aria-labelledby="title desc">
+<title id="title">PulseTrack Pulse Core icon</title>
+<desc id="desc">A warm gold heartbeat trace inside a rounded dark app tile.</desc>
+<rect x="54" y="54" width="404" height="404" rx="91" fill="#201E1A" stroke="#695A49" stroke-width="10"/>
+<path d="M112 258 H183 L218 185 L258 327 L299 224 L326 258 H400" fill="none" stroke="#D7AD75" stroke-width="17" stroke-linecap="round" stroke-linejoin="round"/>
+</svg>
