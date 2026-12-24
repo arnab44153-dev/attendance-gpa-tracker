@@ -56,9 +56,17 @@ function formatLongDate(d = new Date()) {
   });
 }
 
+function formatStatusLabel(status) {
+  if (status === "safe") return "Safe";
+  if (status === "warning") return "Warning";
+  if (status === "danger") return "At Risk";
+  return "No Records";
+}
+
 let selectedDay = (new Date().getDay() + 6) % 7; // 0=Mon ... 6=Sun
 let selectedDate = getIsoDateForWeekday(selectedDay);
 let timetableViewMode = "day"; // "day" | "weekly"
+let timetableLoadSeq = 0;
 let lastTodayClasses = [];
 let lastDashboardTodayClasses = [];
 let lastDashboardFreePeriods = [];
@@ -174,7 +182,6 @@ function setupTabs() {
     });
   });
 
-  // Restore active tab within session if valid
   try {
     const saved = sessionStorage.getItem("pulsetrack_active_tab");
     if (saved && document.getElementById(`tab-${saved}`)) {
@@ -182,7 +189,6 @@ function setupTabs() {
     }
   } catch (_) {}
 
-  // Accessible keyboard shortcuts
   document.addEventListener("keydown", (e) => {
     if (e.key === "Escape") {
       const modal = document.getElementById("modal-root");
@@ -197,8 +203,7 @@ function setupTabs() {
         "2": "timetable",
         "3": "subjects",
         "4": "assignments",
-        "5": "gpa",
-        "6": "profile",
+        "5": "profile",
       };
       if (map[e.key]) {
         e.preventDefault();
@@ -213,7 +218,6 @@ function updateUserIdentityChrome(user) {
   cachedUser = user;
   const firstName = getFirstName(user.name);
 
-  // Header shows ONLY short first name immediately to the left of circular avatar
   const hdrName = document.getElementById("hdr-user-name");
   if (hdrName) hdrName.textContent = firstName;
 
@@ -233,7 +237,6 @@ function updateUserIdentityChrome(user) {
     }
   }
 
-  // Greeting header on Today dashboard
   const greetingEl = document.getElementById("greeting-heading");
   if (greetingEl) {
     greetingEl.textContent = `${getGreetingPrefix()}, ${firstName}`;
@@ -244,103 +247,63 @@ function updateUserIdentityChrome(user) {
   }
 }
 
-function renderOverallAttendanceRing(subjects) {
-  const wrap = document.getElementById("today-attendance-ring");
-  const subEl = document.getElementById("att-ring-subtitle");
-  if (!wrap) return;
-
-  const totalAttended = subjects.reduce((sum, s) => sum + Number(s.attended || 0), 0);
-  const totalHeld = subjects.reduce((sum, s) => sum + Number(s.total || 0), 0);
-  const pct = totalHeld > 0 ? (totalAttended / totalHeld) * 100 : null;
-
-  const avgTarget =
-    subjects.length > 0
-      ? subjects.reduce((sum, s) => sum + Number(s.target_pct || 75), 0) / subjects.length
-      : 75;
-
-  const safeCount = subjects.filter((s) => s.status === "safe").length;
-  const warnCount = subjects.filter((s) => s.status === "warning").length;
-  const riskCount = subjects.filter((s) => s.status === "danger").length;
-
-  let statusKey = "neutral";
-  let statusText = "No Logs Yet";
-  if (pct !== null) {
-    if (pct + 1e-6 >= avgTarget) {
-      const hasRisk = riskCount > 0;
-      statusKey = hasRisk ? "warning" : "safe";
-      statusText = hasRisk ? "Mostly On Track" : "On Track";
-    } else {
-      statusKey = "danger";
-      statusText = "At Risk";
-    }
-  }
+function renderSubjectAttendanceCard(subjects) {
+  const listEl = document.getElementById("today-subject-attendance-list");
+  const subEl = document.getElementById("subj-att-subtitle");
+  if (!listEl) return;
 
   if (subEl) {
     subEl.textContent =
       subjects.length === 0
-        ? "Add subjects to start tracking attendance"
-        : `Avg target: ${avgTarget.toFixed(0)}% across ${subjects.length} subject${subjects.length === 1 ? "" : "s"}`;
+        ? "Add subjects to track attendance per course"
+        : `${subjects.length} subject${subjects.length === 1 ? "" : "s"} tracked independently`;
   }
 
-  const radius = 74;
-  const circumference = 2 * Math.PI * radius;
-  const clampedPct = pct !== null ? Math.min(100, Math.max(0, pct)) : 0;
-  const dashOffset = circumference * (1 - clampedPct / 100);
-
-  // Target tick position on ring (circle starts at 12 o'clock after -90deg rotate)
-  const targetAngle = (Math.min(100, Math.max(0, avgTarget)) / 100) * 2 * Math.PI;
-  const rInner = radius - 7.5;
-  const rOuter = radius + 7.5;
-  const tx1 = 90 + rInner * Math.cos(targetAngle);
-  const ty1 = 90 + rInner * Math.sin(targetAngle);
-  const tx2 = 90 + rOuter * Math.cos(targetAngle);
-  const ty2 = 90 + rOuter * Math.sin(targetAngle);
-
-  wrap.innerHTML = `
-    <div class="att-ring-wrap">
-      <svg class="att-ring-svg" viewBox="0 0 180 180" role="img" aria-label="Overall attendance ${pct !== null ? pct.toFixed(1) + ' percent' : 'no data'}">
-        <circle class="att-ring-track" cx="90" cy="90" r="${radius}"></circle>
-        <circle
-          class="att-ring-progress status-${statusKey}"
-          cx="90"
-          cy="90"
-          r="${radius}"
-          stroke-dasharray="${circumference.toFixed(2)}"
-          stroke-dashoffset="${dashOffset.toFixed(2)}"
-        ></circle>
-        ${
-          subjects.length > 0
-            ? `<line class="att-ring-target-tick" x1="${tx1.toFixed(1)}" y1="${ty1.toFixed(1)}" x2="${tx2.toFixed(1)}" y2="${ty2.toFixed(1)}"></line>`
-            : ""
-        }
-      </svg>
-      <div class="att-ring-center">
-        <span class="att-ring-value" id="hdr-attendance">${pct !== null ? `${pct.toFixed(1)}%` : "--%"}</span>
-        <span class="att-ring-status status-${statusKey}">${statusText}</span>
+  if (subjects.length === 0) {
+    listEl.innerHTML = `
+      <div class="empty-box-compact">
+        <span>No subjects added yet.</span>
+        <button type="button" class="btn btn-primary btn-sm" onclick="openSubjectModal(null)">+ Add Subject</button>
       </div>
-    </div>
-    ${
-      subjects.length > 0
-        ? `
-        <div class="att-ring-meta-row">
-          <span class="att-mini-chip">Safe: <strong>${safeCount}</strong></span>
-          <span class="att-mini-chip">Edge: <strong>${warnCount}</strong></span>
-          <span class="att-mini-chip">At Risk: <strong>${riskCount}</strong></span>
+    `;
+    return;
+  }
+
+  listEl.innerHTML = subjects
+    .map((s) => {
+      const hasRecords = s.total > 0 && s.percentage !== null;
+      const pctText = hasRecords ? `${s.percentage.toFixed(1)}%` : "No records yet";
+      const barWidth = hasRecords ? Math.min(100, Math.max(0, s.percentage)) : 0;
+      const statusLabel = formatStatusLabel(s.status);
+      const countText = hasRecords ? `${s.attended}/${s.total} classes` : "0 conducted";
+
+      return `
+        <div class="subject-att-row status-${escapeHtml(s.status)}">
+          <div class="subject-att-top">
+            <div class="subject-att-name-wrap">
+              <span class="subject-att-name">${escapeHtml(s.name)}</span>
+              <span class="subject-att-meta">${escapeHtml(countText)} &middot; Target ${s.target_pct}%</span>
+            </div>
+            <div class="subject-att-right">
+              <span class="${hasRecords ? "subject-att-pct" : "subject-att-empty"}">${escapeHtml(pctText)}</span>
+              <span class="badge ${escapeHtml(s.status)}">${escapeHtml(statusLabel)}</span>
+            </div>
+          </div>
+          <div class="progress-track progress-track-sm">
+            <div class="progress-fill ${escapeHtml(s.status)}" style="width:${barWidth}%"></div>
+            <div class="progress-target" style="left:${Math.min(100, s.target_pct)}%" title="Target ${s.target_pct}%"></div>
+          </div>
         </div>
-      `
-        : ""
-    }
-    <div class="att-total-capsule">
-      <strong>${totalAttended} / ${totalHeld}</strong> classes attended
-    </div>
-  `;
+      `;
+    })
+    .join("");
 }
 
 async function refreshHeaderMetrics() {
   try {
     const subjects = await apiFetch("/subjects");
     cachedSubjects = subjects;
-    renderOverallAttendanceRing(subjects);
+    renderSubjectAttendanceCard(subjects);
   } catch (err) {
     showToast(err.message, "error");
   }
@@ -352,9 +315,7 @@ async function refreshIdentity() {
     if (me && me.user) {
       updateUserIdentityChrome(me.user);
     }
-  } catch (_) {
-    // Profile view handles auth errors cleanly
-  }
+  } catch (_) {}
 }
 
 function buildUpcomingReminderHtml(classes, isToday) {
@@ -421,8 +382,6 @@ function renderTodayTimelineContent(classes, freePeriods, todayIso) {
   const subEl = document.getElementById("today-timeline-sub");
   const sumClasses = document.getElementById("sum-classes-today");
   const sumClassesHint = document.getElementById("sum-classes-hint");
-  const sumFree = document.getElementById("sum-free-periods");
-  const sumFreeHint = document.getElementById("sum-free-hint");
 
   if (sumClasses) sumClasses.textContent = String(classes.length);
   if (sumClassesHint) {
@@ -431,12 +390,6 @@ function renderTodayTimelineContent(classes, freePeriods, todayIso) {
       classes.length === 0
         ? "No classes scheduled"
         : `${loggedCount}/${classes.length} logged today`;
-  }
-  if (sumFree) sumFree.textContent = String((freePeriods || []).length);
-  if (sumFreeHint) {
-    const totalFreeMins = (freePeriods || []).reduce((s, f) => s + Number(f.duration_minutes || 0), 0);
-    sumFreeHint.textContent =
-      totalFreeMins > 0 ? `${formatDuration(totalFreeMins)} total gap` : "Back-to-back or open";
   }
 
   if (subEl) {
@@ -453,7 +406,7 @@ function renderTodayTimelineContent(classes, freePeriods, todayIso) {
   if (classes.length === 0) {
     timelineEl.innerHTML = `
       <div class="empty-box-compact">
-        <span>No classes scheduled for today yet.</span>
+        <span>No classes scheduled for this day.</span>
         <button type="button" class="btn btn-secondary btn-sm" onclick="openAddTimetableModal()">+ Add Timetable Slot</button>
       </div>
     `;
@@ -463,7 +416,6 @@ function renderTodayTimelineContent(classes, freePeriods, todayIso) {
   const now = new Date();
   const nowMins = now.getHours() * 60 + now.getMinutes();
 
-  // Interleave real classes and real free periods chronologically
   const entries = [
     ...classes.map((c) => ({ type: "class", start: toMinutes(c.start_time), data: c })),
     ...(freePeriods || []).map((f) => ({ type: "free", start: toMinutes(f.start_time), data: f })),
@@ -493,7 +445,7 @@ function renderTodayTimelineContent(classes, freePeriods, todayIso) {
       const endMins = item.end_time ? toMinutes(item.end_time) : startMins + item.class_weight * 60;
       const isLive = nowMins >= startMins && nowMins < endMins;
       const isPast = nowMins >= endMins;
-      const pct = s.percentage !== null ? `${s.percentage.toFixed(1)}%` : "--%";
+      const pct = s.percentage !== null ? `${s.percentage.toFixed(1)}%` : "No records";
       const weightTag = item.class_weight > 1 ? `${item.class_weight}x Lab` : "Lecture";
 
       let stateClass = "is-upcoming";
@@ -601,11 +553,12 @@ function renderModeBar() {
       Day View
     </button>
     <button type="button" class="day-pill ${timetableViewMode === "weekly" ? "active" : ""}" data-mode="weekly">
-      Weekly Schedule
+      Weekly View
     </button>
   `;
   modeBar.querySelectorAll("button").forEach((btn) => {
     btn.addEventListener("click", () => {
+      if (timetableViewMode === btn.dataset.mode) return;
       timetableViewMode = btn.dataset.mode;
       loadTodayView();
     });
@@ -636,18 +589,20 @@ function renderDayStrip() {
   });
 }
 
-async function loadWeeklyTimetableView() {
+async function loadWeeklyTimetableView(seq) {
   const { smartPanel } = ensureSmartTimetableContainers();
   smartPanel.innerHTML = "";
   const excBar = document.getElementById("timetable-exceptions-bar");
   if (excBar) excBar.innerHTML = "";
   const container = document.getElementById("today-list");
-  container.classList.remove("day-is-holiday");
-  container.classList.remove("card-grid");
+  container.classList.remove("day-is-holiday", "card-grid");
   container.classList.add("weekly-grid");
+  container.innerHTML = "";
 
   try {
     const data = await apiFetch("/timetable/weekly");
+    if (seq !== timetableLoadSeq || timetableViewMode !== "weekly") return;
+
     const totalSlots = data.days.reduce((sum, d) => sum + d.slots.length, 0);
     document.getElementById("today-heading").textContent = "Weekly Class Schedule";
     document.getElementById("today-subtitle").textContent =
@@ -693,27 +648,32 @@ async function loadWeeklyTimetableView() {
       })
       .join("");
   } catch (err) {
-    showToast(err.message, "error");
+    if (seq === timetableLoadSeq) showToast(err.message, "error");
   }
 }
 
 async function loadTodayView() {
+  const seq = ++timetableLoadSeq;
   renderModeBar();
   renderDayStrip();
   if (timetableViewMode === "weekly") {
-    await loadWeeklyTimetableView();
+    await loadWeeklyTimetableView(seq);
     return;
   }
 
   const { smartPanel } = ensureSmartTimetableContainers();
   const container = document.getElementById("today-list");
-  container.classList.remove("weekly-grid");
+  container.classList.remove("weekly-grid", "day-is-holiday");
   container.classList.add("card-grid");
+  container.innerHTML = "";
+  smartPanel.innerHTML = "";
 
   try {
     const data = await apiFetch(
       `/today?day_of_week=${selectedDay}&client_date=${encodeURIComponent(selectedDate)}`
     );
+    if (seq !== timetableLoadSeq || timetableViewMode !== "day") return;
+
     const isToday = selectedDate === getLocalIsoDate();
     lastTodayClasses = isToday ? data.classes : [];
 
@@ -728,7 +688,7 @@ async function loadTodayView() {
     if (data.classes.length === 0) {
       container.innerHTML = `
         <div class="empty-box">
-          <span>No classes scheduled for ${escapeHtml(data.day_name)}.</span>
+          <span>No classes scheduled for this day.</span>
           <button type="button" class="btn btn-primary btn-sm" onclick="openAddTimetableModal()">+ Add Timetable Slot</button>
         </div>
       `;
@@ -736,7 +696,7 @@ async function loadTodayView() {
       container.innerHTML = data.classes
         .map((item) => {
           const s = item.subject;
-          const pct = s.percentage !== null ? `${s.percentage.toFixed(1)}%` : "--%";
+          const pct = s.percentage !== null ? `${s.percentage.toFixed(1)}%` : "No records";
           const timeRange = item.end_time ? `${item.start_time}–${item.end_time}` : item.start_time;
           const weightTag = item.class_weight > 1 ? ` · ${item.class_weight}x Lab` : "";
           const loggedTag = item.logged_today
@@ -751,7 +711,7 @@ async function loadTodayView() {
                   <div class="card-title">${escapeHtml(s.name)}</div>
                 </div>
                 <div style="display:flex;align-items:center;gap:6px;flex-shrink:0;">
-                  <span class="badge ${s.status}">${escapeHtml(s.status)}</span>
+                  <span class="badge ${s.status}">${escapeHtml(formatStatusLabel(s.status))}</span>
                   <button type="button" class="icon-btn" title="Remove slot" aria-label="Remove slot" onclick="deleteTimetableSlot(${item.slot_id})">&times;</button>
                 </div>
               </div>
@@ -781,7 +741,7 @@ async function loadTodayView() {
       await renderScheduleExceptions(selectedDate, "timetable-exceptions-bar");
     }
   } catch (err) {
-    showToast(err.message, "error");
+    if (seq === timetableLoadSeq) showToast(err.message, "error");
   }
 }
 
@@ -912,7 +872,6 @@ async function refreshAll() {
     loadDashboardToday(),
     loadTodayView(),
     typeof renderSubjectsView === "function" ? renderSubjectsView() : Promise.resolve(),
-    typeof renderGpaView === "function" ? renderGpaView() : Promise.resolve(),
     typeof renderProfileView === "function" ? renderProfileView() : Promise.resolve(),
     typeof renderAssignmentsView === "function" ? renderAssignmentsView() : Promise.resolve(),
     typeof renderHeatmapSection === "function" ? renderHeatmapSection() : Promise.resolve(),
@@ -942,7 +901,6 @@ document.addEventListener("DOMContentLoaded", () => {
 
   refreshAll();
 
-  // Keep upcoming/in-progress reminders live every minute
   setInterval(() => {
     const todayIso = getLocalIsoDate();
     if (lastDashboardTodayClasses.length > 0) {

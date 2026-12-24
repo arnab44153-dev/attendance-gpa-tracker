@@ -28,17 +28,6 @@ INTEGRITY_ERRORS: tuple[type[Exception], ...] = (
     else (sqlite3.IntegrityError,)
 )
 
-DEFAULT_GRADE_SCALE = [
-    ("O", 10.0, 1),
-    ("A+", 9.0, 2),
-    ("A", 8.0, 3),
-    ("B+", 7.0, 4),
-    ("B", 6.0, 5),
-    ("C", 5.0, 6),
-    ("P", 4.0, 7),
-    ("F", 0.0, 8),
-]
-
 
 class _PgCursorWrapper:
     def __init__(self, cur: Any, lastrowid: int | None = None):
@@ -112,20 +101,6 @@ def get_connection():
         conn.close()
 
 
-def seed_grade_scale_for_user(conn, user_id: int) -> None:
-    row = conn.execute(
-        "SELECT COUNT(*) AS cnt FROM grade_scale WHERE user_id = ?", (user_id,)
-    ).fetchone()
-    if int(row["cnt"]) == 0:
-        conn.executemany(
-            """
-            INSERT INTO grade_scale (user_id, label, points, sort_order)
-            VALUES (?, ?, ?, ?)
-            """,
-            [(user_id, label, pts, order) for label, pts, order in DEFAULT_GRADE_SCALE],
-        )
-
-
 POSTGRES_STATEMENTS = [
     """
     CREATE TABLE IF NOT EXISTS users (
@@ -146,9 +121,7 @@ POSTGRES_STATEMENTS = [
         id SERIAL PRIMARY KEY,
         user_id INTEGER NOT NULL REFERENCES users(id) ON DELETE CASCADE,
         name TEXT NOT NULL,
-        credits DOUBLE PRECISION NOT NULL DEFAULT 3.0,
         target_pct DOUBLE PRECISION NOT NULL DEFAULT 75.0,
-        expected_grade TEXT,
         created_at TIMESTAMP NOT NULL DEFAULT CURRENT_TIMESTAMP,
         UNIQUE(user_id, name)
     )
@@ -175,25 +148,6 @@ POSTGRES_STATEMENTS = [
     )
     """,
     """
-    CREATE TABLE IF NOT EXISTS grade_scale (
-        id SERIAL PRIMARY KEY,
-        user_id INTEGER NOT NULL REFERENCES users(id) ON DELETE CASCADE,
-        label TEXT NOT NULL,
-        points DOUBLE PRECISION NOT NULL,
-        sort_order INTEGER NOT NULL DEFAULT 0,
-        UNIQUE(user_id, label)
-    )
-    """,
-    """
-    CREATE TABLE IF NOT EXISTS past_semesters (
-        id SERIAL PRIMARY KEY,
-        user_id INTEGER NOT NULL REFERENCES users(id) ON DELETE CASCADE,
-        semester_name TEXT NOT NULL,
-        credits DOUBLE PRECISION NOT NULL,
-        sgpa DOUBLE PRECISION NOT NULL
-    )
-    """,
-    """
     CREATE TABLE IF NOT EXISTS assignments (
         id SERIAL PRIMARY KEY,
         user_id INTEGER NOT NULL REFERENCES users(id) ON DELETE CASCADE,
@@ -209,11 +163,68 @@ POSTGRES_STATEMENTS = [
 ]
 
 
+def _migrate_remove_gpa_postgres(conn) -> None:
+    conn.execute("DROP TABLE IF EXISTS grade_scale CASCADE")
+    conn.execute("DROP TABLE IF EXISTS past_semesters CASCADE")
+    conn.execute("ALTER TABLE subjects DROP COLUMN IF EXISTS credits")
+    conn.execute("ALTER TABLE subjects DROP COLUMN IF EXISTS expected_grade")
+
+
+def _migrate_remove_gpa_sqlite(conn: sqlite3.Connection) -> None:
+    # Idempotently remove GPA-only tables and columns while preserving all
+    # existing users, subject IDs, attendance logs, timetable slots, and assignments.
+    cols = {
+        row["name"]
+        for row in conn.execute("PRAGMA table_info(subjects)").fetchall()
+    }
+    has_legacy_cols = "credits" in cols or "expected_grade" in cols
+    legacy_tables = {
+        row["name"]
+        for row in conn.execute(
+            "SELECT name FROM sqlite_master WHERE type = 'table' AND name IN ('grade_scale', 'past_semesters')"
+        ).fetchall()
+    }
+
+    if not has_legacy_cols and not legacy_tables:
+        return
+
+    conn.execute("PRAGMA foreign_keys = OFF;")
+    try:
+        conn.execute("DROP TABLE IF EXISTS grade_scale;")
+        conn.execute("DROP TABLE IF EXISTS past_semesters;")
+
+        if has_legacy_cols:
+            conn.execute(
+                """
+                CREATE TABLE subjects_v32 (
+                    id INTEGER PRIMARY KEY AUTOINCREMENT,
+                    user_id INTEGER NOT NULL,
+                    name TEXT NOT NULL,
+                    target_pct REAL NOT NULL DEFAULT 75.0,
+                    created_at TEXT NOT NULL DEFAULT (datetime('now')),
+                    UNIQUE(user_id, name),
+                    FOREIGN KEY (user_id) REFERENCES users(id) ON DELETE CASCADE
+                );
+                """
+            )
+            conn.execute(
+                """
+                INSERT INTO subjects_v32 (id, user_id, name, target_pct, created_at)
+                SELECT id, user_id, name, target_pct, created_at FROM subjects;
+                """
+            )
+            conn.execute("DROP TABLE subjects;")
+            conn.execute("ALTER TABLE subjects_v32 RENAME TO subjects;")
+    finally:
+        conn.execute("PRAGMA foreign_keys = ON;")
+
+
 def init_db() -> None:
     if USE_POSTGRES:
         with get_connection() as conn:
             for stmt in POSTGRES_STATEMENTS:
                 conn.execute(stmt)
+            _migrate_remove_gpa_postgres(conn)
         return
 
     with get_connection() as conn:
@@ -236,9 +247,7 @@ def init_db() -> None:
                 id INTEGER PRIMARY KEY AUTOINCREMENT,
                 user_id INTEGER NOT NULL,
                 name TEXT NOT NULL,
-                credits REAL NOT NULL DEFAULT 3.0,
                 target_pct REAL NOT NULL DEFAULT 75.0,
-                expected_grade TEXT,
                 created_at TEXT NOT NULL DEFAULT (datetime('now')),
                 UNIQUE(user_id, name),
                 FOREIGN KEY (user_id) REFERENCES users(id) ON DELETE CASCADE
@@ -267,25 +276,6 @@ def init_db() -> None:
                 FOREIGN KEY (subject_id) REFERENCES subjects(id) ON DELETE CASCADE
             );
 
-            CREATE TABLE IF NOT EXISTS grade_scale (
-                id INTEGER PRIMARY KEY AUTOINCREMENT,
-                user_id INTEGER NOT NULL,
-                label TEXT NOT NULL,
-                points REAL NOT NULL,
-                sort_order INTEGER NOT NULL DEFAULT 0,
-                UNIQUE(user_id, label),
-                FOREIGN KEY (user_id) REFERENCES users(id) ON DELETE CASCADE
-            );
-
-            CREATE TABLE IF NOT EXISTS past_semesters (
-                id INTEGER PRIMARY KEY AUTOINCREMENT,
-                user_id INTEGER NOT NULL,
-                semester_name TEXT NOT NULL,
-                credits REAL NOT NULL,
-                sgpa REAL NOT NULL,
-                FOREIGN KEY (user_id) REFERENCES users(id) ON DELETE CASCADE
-            );
-
             CREATE TABLE IF NOT EXISTS assignments (
                 id INTEGER PRIMARY KEY AUTOINCREMENT,
                 user_id INTEGER NOT NULL,
@@ -301,6 +291,7 @@ def init_db() -> None:
             );
             """
         )
+        _migrate_remove_gpa_sqlite(conn)
 
 
 if __name__ == "__main__":

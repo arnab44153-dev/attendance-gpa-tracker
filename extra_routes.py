@@ -1,5 +1,5 @@
 import csv
-from datetime import date, timedelta
+from datetime import date
 import io
 import json
 
@@ -7,7 +7,7 @@ from fastapi import APIRouter, Depends
 from fastapi.responses import Response, StreamingResponse
 
 from auth_routes import get_current_user
-from db import get_connection, seed_grade_scale_for_user
+from db import get_connection
 from services import list_subjects_with_stats
 
 router = APIRouter(prefix="/api", tags=["Export"])
@@ -36,11 +36,8 @@ def export_json(user: dict = Depends(get_current_user)):
             "attendance_logs": [
                 dict(r) for r in conn.execute("SELECT * FROM attendance_logs WHERE user_id = ? ORDER BY id", (uid,)).fetchall()
             ],
-            "grade_scale": [
-                dict(r) for r in conn.execute("SELECT * FROM grade_scale WHERE user_id = ? ORDER BY sort_order", (uid,)).fetchall()
-            ],
-            "past_semesters": [
-                dict(r) for r in conn.execute("SELECT * FROM past_semesters WHERE user_id = ? ORDER BY id", (uid,)).fetchall()
+            "assignments": [
+                dict(r) for r in conn.execute("SELECT * FROM assignments WHERE user_id = ? ORDER BY id", (uid,)).fetchall()
             ],
         }
 
@@ -59,14 +56,14 @@ def export_csv(user: dict = Depends(get_current_user)):
     output = io.StringIO()
     writer = csv.writer(output)
     writer.writerow([
-        "Subject", "Credits", "Target %", "Attended", "Missed",
-        "Total", "Attendance %", "Status", "Expected Grade", "Buffer Message"
+        "Subject", "Target %", "Attended", "Missed",
+        "Total", "Attendance %", "Status", "Buffer Message"
     ])
     for s in subjects:
         writer.writerow([
-            s["name"], s["credits"], s["target_pct"], s["attended"], s["missed"],
+            s["name"], s["target_pct"], s["attended"], s["missed"],
             s["total"], s["percentage"] if s["percentage"] is not None else "",
-            s["status"], s["expected_grade"] or "", s["message"]
+            s["status"], s["message"]
         ])
 
     output.seek(0)

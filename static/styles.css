@@ -657,150 +657,125 @@ textarea:focus-visible,
   min-width: 0;
 }
 
-/* Overall Attendance Ring Card */
-.ring-card-body {
+/* Subject Attendance Card (Today Dashboard) */
+.subject-att-list {
   display: flex;
   flex-direction: column;
-  align-items: center;
-  gap: 16px;
-  padding: 4px 0 2px;
+  gap: 10px;
 }
 
-.att-ring-wrap {
-  position: relative;
-  width: 196px;
-  height: 196px;
-  display: flex;
-  align-items: center;
-  justify-content: center;
-}
-
-.att-ring-svg {
-  width: 100%;
-  height: 100%;
-  transform: rotate(-90deg);
-}
-
-.att-ring-track {
-  fill: none;
-  stroke: var(--surface-2);
-  stroke-width: 14;
-}
-
-.att-ring-progress {
-  fill: none;
-  stroke: var(--primary);
-  stroke-width: 14;
-  stroke-linecap: round;
-  transition: stroke-dashoffset 450ms var(--ease), stroke var(--t-med) var(--ease);
-}
-
-.att-ring-progress.status-safe { stroke: var(--safe); }
-.att-ring-progress.status-warning { stroke: var(--warning); }
-.att-ring-progress.status-danger { stroke: var(--danger); }
-.att-ring-progress.status-neutral { stroke: var(--border-strong); }
-
-.att-ring-target-tick {
-  stroke: var(--text);
-  stroke-width: 2.5;
-  stroke-linecap: round;
-  opacity: 0.7;
-}
-
-.att-ring-center {
-  position: absolute;
-  inset: 0;
+.subject-att-row {
   display: flex;
   flex-direction: column;
-  align-items: center;
-  justify-content: center;
-  text-align: center;
-  gap: 4px;
-}
-
-.att-ring-value {
-  font-family: var(--font-numbers);
-  font-size: 32px;
-  font-weight: 700;
-  line-height: 1;
-  color: var(--text);
-  font-variant-numeric: tabular-nums;
-}
-
-.att-ring-status {
-  font-family: var(--font-technical);
-  font-size: 11px;
-  letter-spacing: 0.06em;
-  text-transform: uppercase;
-  padding: 2px 8px;
-  border-radius: var(--r-pill);
-  border: 1px solid var(--border);
-  background: var(--surface-2);
-  color: var(--muted);
-}
-
-.att-ring-status.status-safe {
-  color: var(--safe);
-  background: var(--safe-soft);
-  border-color: var(--safe-border);
-}
-
-.att-ring-status.status-warning {
-  color: var(--warning);
-  background: var(--warning-soft);
-  border-color: var(--warning-border);
-}
-
-.att-ring-status.status-danger {
-  color: var(--danger);
-  background: var(--danger-soft);
-  border-color: var(--danger-border);
-}
-
-.att-ring-meta-row {
-  display: flex;
-  flex-wrap: wrap;
-  justify-content: center;
   gap: 8px;
-  width: 100%;
-}
-
-.att-mini-chip {
-  padding: 5px 10px;
-  border-radius: var(--r-sm);
-  background: var(--surface-2);
-  border: 1px solid var(--border);
-  font-family: var(--font-technical);
-  font-size: 11px;
-  color: var(--muted);
-  font-variant-numeric: tabular-nums;
-}
-
-.att-mini-chip strong {
-  color: var(--text);
-  font-weight: 400;
-}
-
-.att-total-capsule {
-  padding: 7px 14px;
-  border-radius: var(--r-pill);
+  padding: 12px 14px;
+  border-radius: var(--r-md);
   background: var(--bg);
   border: 1px solid var(--border);
+  transition: border-color var(--t-fast) var(--ease);
+}
+
+.subject-att-row:hover {
+  border-color: var(--border-strong);
+}
+
+.subject-att-top {
+  display: flex;
+  justify-content: space-between;
+  align-items: flex-start;
+  gap: 10px;
+}
+
+.subject-att-name-wrap {
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+}
+
+.subject-att-name {
+  font-family: var(--font-heading);
+  font-size: 14px;
+  font-weight: 600;
+  color: var(--text);
+  line-height: 1.3;
+  word-break: break-word;
+}
+
+.subject-att-meta {
   font-family: var(--font-technical);
-  font-size: 12px;
+  font-size: 11px;
   color: var(--muted);
+}
+
+.subject-att-right {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  flex-shrink: 0;
+}
+
+.subject-att-pct {
+  font-family: var(--font-numbers);
+  font-size: 14px;
+  font-weight: 600;
+  color: var(--text);
   font-variant-numeric: tabular-nums;
 }
 
-.att-total-capsule strong {
-  color: var(--text);
-  font-weight: 400;
+.subject-att-empty {
+  font-family: var(--font-technical);
+  font-size: 11px;
+  color: var(--muted);
 }
 
-/* Daily Summary (3 equal inner tiles) */
-.daily-summary-grid {
+.progress-track-sm {
+  height: 5px;
+}
+
+/* Subject-Centric Mini Counts Grid */
+.subj-stats-mini {
   display: grid;
   grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 8px;
+}
+
+.subj-stat-cell {
+  background: var(--bg);
+  border: 1px solid var(--border);
+  border-radius: var(--r-sm);
+  padding: 8px 10px;
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+}
+
+.subj-stat-val {
+  font-family: var(--font-numbers);
+  font-size: 16px;
+  font-weight: 600;
+  color: var(--text);
+  font-variant-numeric: tabular-nums;
+}
+
+.subj-stat-lbl {
+  font-family: var(--font-technical);
+  font-size: 10px;
+  letter-spacing: 0.04em;
+  text-transform: uppercase;
+  color: var(--muted);
+}
+
+.card-pct-empty {
+  font-family: var(--font-technical);
+  font-size: 14px;
+  color: var(--muted);
+}
+
+/* Daily Summary (2 equal inner tiles: Classes Today & Day Streak) */
+.daily-summary-grid {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
   gap: 12px;
 }
 
@@ -2048,169 +2023,6 @@ textarea:focus-visible,
 }
 
 /* ============================================================
-   GPA WORKSPACE (ONLY IN GPA TAB)
-   ============================================================ */
-.gpa-summary {
-  display: grid;
-  grid-template-columns: repeat(auto-fit, minmax(210px, 1fr));
-  gap: 14px;
-  margin-bottom: 18px;
-}
-
-.gpa-chart-card {
-  background: var(--surface);
-  border: 1px solid var(--border);
-  border-radius: var(--r-lg);
-  padding: 20px;
-  margin-bottom: 18px;
-  box-shadow: var(--shadow-card);
-}
-
-.gpa-bars {
-  display: grid;
-  grid-template-columns: repeat(auto-fit, minmax(72px, 1fr));
-  gap: 16px;
-  align-items: end;
-  padding-top: 18px;
-  min-height: 170px;
-}
-
-.gpa-bar-col {
-  display: flex;
-  flex-direction: column;
-  align-items: center;
-  gap: 8px;
-}
-
-.gpa-bar-val {
-  font-family: var(--font-numbers);
-  font-size: 13px;
-  font-weight: 600;
-  color: var(--text);
-  font-variant-numeric: tabular-nums;
-}
-
-.gpa-bar-track {
-  width: 100%;
-  max-width: 56px;
-  height: 110px;
-  border-radius: var(--r-sm);
-  background: var(--surface-2);
-  border: 1px solid var(--border);
-  display: flex;
-  align-items: flex-end;
-  overflow: hidden;
-}
-
-.gpa-bar-fill {
-  width: 100%;
-  background: var(--border-strong);
-  border-radius: var(--r-sm) var(--r-sm) 0 0;
-  transition: height 360ms var(--ease);
-}
-
-.gpa-bar-col.is-current .gpa-bar-fill {
-  background: var(--primary);
-}
-
-.gpa-bar-label {
-  font-family: var(--font-technical);
-  font-size: 11px;
-  color: var(--muted);
-  text-align: center;
-}
-
-.whatif-bar {
-  display: flex;
-  justify-content: space-between;
-  align-items: center;
-  gap: 12px;
-  flex-wrap: wrap;
-  background: var(--primary-soft);
-  border: 1px solid var(--primary-border);
-  border-radius: var(--r-md);
-  padding: 12px 16px;
-  margin-bottom: 16px;
-  font-size: 14px;
-}
-
-.table-wrap {
-  overflow-x: auto;
-  border: 1px solid var(--border);
-  border-radius: var(--r-lg);
-  background: var(--surface);
-  box-shadow: var(--shadow-card);
-}
-
-.gpa-table {
-  width: 100%;
-  border-collapse: collapse;
-  font-size: 15px;
-}
-
-.gpa-table th,
-.gpa-table td {
-  padding: 12px 16px;
-  text-align: left;
-  border-bottom: 1px solid var(--border);
-}
-
-.gpa-table tbody tr:last-child td {
-  border-bottom: none;
-}
-
-.gpa-table th {
-  font-family: var(--font-technical);
-  font-size: 11px;
-  letter-spacing: 0.06em;
-  color: var(--muted);
-  text-transform: uppercase;
-  background: var(--surface-2);
-}
-
-.gpa-table tbody tr:hover {
-  background: var(--surface-2);
-}
-
-.row-changed {
-  background: var(--primary-soft) !important;
-}
-
-.grade-select {
-  background: var(--bg);
-  color: var(--text);
-  border: 1px solid var(--border);
-  border-radius: var(--r-sm);
-  padding: 6px 10px;
-  font-size: 14px;
-  min-width: 128px;
-}
-
-.scale-header,
-.scale-row {
-  display: grid;
-  grid-template-columns: 1fr 1fr 32px;
-  gap: 8px;
-  align-items: center;
-  margin-bottom: 8px;
-}
-
-.scale-header {
-  font-family: var(--font-technical);
-  font-size: 11px;
-  color: var(--muted);
-}
-
-.scale-row input {
-  background: var(--bg);
-  color: var(--text);
-  border: 1px solid var(--border);
-  border-radius: var(--r-sm);
-  padding: 8px 10px;
-  font-size: 14px;
-}
-
-/* ============================================================
    PROFILE
    ============================================================ */
 .profile-hero {
@@ -2255,40 +2067,10 @@ textarea:focus-visible,
   font-weight: 600;
 }
 
-.profile-stats {
-  display: grid;
-  grid-template-columns: repeat(auto-fit, minmax(180px, 1fr));
-  gap: 14px;
-  margin-bottom: 18px;
-}
-
-.profile-grid {
-  display: grid;
-  grid-template-columns: repeat(auto-fit, minmax(320px, 1fr));
-  gap: 18px;
-}
-
 .profile-two-col {
   display: grid;
   grid-template-columns: 1fr 1fr;
   gap: 12px;
-}
-
-.past-sem-form {
-  display: grid;
-  grid-template-columns: 1.2fr 0.8fr 0.8fr auto;
-  gap: 8px;
-  margin-top: 6px;
-}
-
-.past-sem-form input {
-  background: var(--bg);
-  color: var(--text);
-  border: 1px solid var(--border);
-  border-radius: var(--r-sm);
-  padding: 8px 10px;
-  font-size: 14px;
-  min-width: 0;
 }
 
 .export-card {
@@ -2901,19 +2683,10 @@ textarea:focus-visible,
   .card-grid,
   .cards-grid,
   .weekly-grid,
-  .profile-grid,
   .profile-two-col,
   .asg-modal-row,
   .login-feature-grid {
     grid-template-columns: minmax(0, 1fr);
-  }
-
-  .past-sem-form {
-    grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
-  }
-
-  .past-sem-form button {
-    grid-column: 1 / -1;
   }
 
   .footer-inner {

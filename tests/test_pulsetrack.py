@@ -1,5 +1,7 @@
-
+import csv
+import io
 import os
+import re
 from datetime import date, timedelta
 from pathlib import Path
 import sqlite3
@@ -33,6 +35,24 @@ class PulseTrackTestCase(unittest.TestCase):
         db.USE_POSTGRES = self.orig_use_pg
         self.tmpdir.cleanup()
 
+    def _create_test_user(
+        self,
+        google_sub: str = "google:test-1",
+        email: str = "student@example.com",
+        name: str = "Test Student",
+    ) -> dict:
+        with db.get_connection() as conn:
+            cur = conn.execute(
+                "INSERT INTO users (google_sub, email, name) VALUES (?, ?, ?)",
+                (google_sub, email, name),
+            )
+            row = conn.execute("SELECT * FROM users WHERE id = ?", (cur.lastrowid,)).fetchone()
+        return dict(row)
+
+    def _act_as(self, user: dict) -> None:
+        main.app.dependency_overrides[auth_routes.get_current_user] = lambda: user
+
+    # --- Health & Auth ---
 
     def test_health_check(self):
         res = self.client.get("/api/health")
@@ -40,7 +60,7 @@ class PulseTrackTestCase(unittest.TestCase):
         self.assertEqual(res.json(), {"status": "ok"})
 
     def test_unauthenticated_access_blocked(self):
-        for path in ("/api/subjects", "/api/gpa", "/api/timetable", "/api/auth/me"):
+        for path in ("/api/subjects", "/api/timetable", "/api/auth/me", "/api/assignments"):
             res = self.client.get(path)
             self.assertEqual(res.status_code, 401, f"Expected 401 on {path}")
 
@@ -61,12 +81,12 @@ class PulseTrackTestCase(unittest.TestCase):
         with patch.dict(os.environ, {"RENDER": "true", "SESSION_SECRET": strong}, clear=False):
             self.assertEqual(auth_routes._load_session_secret(), strong)
 
-
     def test_logout_clears_session(self):
         self._act_as(self._create_test_user())
         self.assertEqual(self.client.get("/api/auth/me").status_code, 200)
         res = self.client.post("/api/auth/logout")
         self.assertEqual(res.status_code, 200)
+        main.app.dependency_overrides.clear()
         self.assertEqual(self.client.get("/api/auth/me").status_code, 401)
 
     # --- Database Lifecycle (B05) ---
@@ -79,7 +99,6 @@ class PulseTrackTestCase(unittest.TestCase):
         with self.assertRaises(sqlite3.ProgrammingError):
             leaked.execute("SELECT 1")
 
-        # Verify rollback on exception
         with self.assertRaises(RuntimeError):
             with db.get_connection() as conn:
                 conn.execute(
@@ -91,24 +110,216 @@ class PulseTrackTestCase(unittest.TestCase):
             row = conn.execute("SELECT * FROM users WHERE email = ?", ("rollback@example.com",)).fetchone()
             self.assertIsNone(row)
 
-    # --- Subjects, Attendance & Undo (B08, B07, B09) ---
+    # --- v3.2 GPA Removal & Safe DB Migration ---
+
+    def test_v32_gpa_and_grade_scale_routes_removed(self):
+        self._act_as(self._create_test_user())
+        self.assertEqual(self.client.get("/api/gpa").status_code, 404)
+        self.assertEqual(self.client.post("/api/gpa/what-if", json={"overrides": {}}).status_code, 404)
+        self.assertEqual(self.client.get("/api/grade-scale").status_code, 404)
+        self.assertEqual(self.client.put("/api/grade-scale", json={"grades": []}).status_code, 404)
+        self.assertEqual(self.client.post("/api/grade-scale/reset").status_code, 404)
+
+    def test_v32_profile_no_gpa_history_and_updates_work(self):
+        self._act_as(self._create_test_user())
+        me = self.client.get("/api/auth/me")
+        self.assertEqual(me.status_code, 200)
+        payload = me.json()
+        self.assertIn("user", payload)
+        self.assertNotIn("past_semesters", payload)
+        self.assertNotIn("past_cgpa", payload)
+        self.assertNotIn("past_credits", payload)
+
+        # Past semester GPA endpoints must be removed
+        self.assertEqual(
+            self.client.post("/api/profile/semesters", json={"semester_name": "Sem 1", "credits": 20, "sgpa": 9.0}).status_code,
+            404,
+        )
+        self.assertEqual(self.client.delete("/api/profile/semesters/1").status_code, 404)
+
+        # Normal profile update still works
+        upd = self.client.put(
+            "/api/profile",
+            json={
+                "name": "Updated Student",
+                "college": "Test Institute",
+                "department": "CSE",
+                "semester": "Sem 4",
+                "roll_number": "2026CSE001",
+            },
+        )
+        self.assertEqual(upd.status_code, 200)
+        u = upd.json()["user"]
+        self.assertEqual(u["name"], "Updated Student")
+        self.assertEqual(u["college"], "Test Institute")
+        self.assertEqual(u["semester"], "Sem 4")
+
+    def test_v32_sqlite_migration_removes_gpa_and_preserves_data(self):
+        legacy_db = Path(self.tmpdir.name) / "legacy_v31.db"
+        conn = sqlite3.connect(legacy_db)
+        conn.row_factory = sqlite3.Row
+        conn.executescript(
+            """
+            PRAGMA foreign_keys = ON;
+            CREATE TABLE users (
+                id INTEGER PRIMARY KEY AUTOINCREMENT,
+                google_sub TEXT UNIQUE,
+                email TEXT NOT NULL UNIQUE,
+                name TEXT NOT NULL,
+                avatar_url TEXT DEFAULT '',
+                college TEXT DEFAULT '',
+                department TEXT DEFAULT '',
+                semester TEXT DEFAULT '',
+                roll_number TEXT DEFAULT '',
+                created_at TEXT NOT NULL DEFAULT (datetime('now'))
+            );
+            CREATE TABLE subjects (
+                id INTEGER PRIMARY KEY AUTOINCREMENT,
+                user_id INTEGER NOT NULL,
+                name TEXT NOT NULL,
+                credits REAL NOT NULL DEFAULT 3.0,
+                target_pct REAL NOT NULL DEFAULT 75.0,
+                expected_grade TEXT,
+                created_at TEXT NOT NULL DEFAULT (datetime('now')),
+                UNIQUE(user_id, name),
+                FOREIGN KEY (user_id) REFERENCES users(id) ON DELETE CASCADE
+            );
+            CREATE TABLE attendance_logs (
+                id INTEGER PRIMARY KEY AUTOINCREMENT,
+                user_id INTEGER NOT NULL,
+                subject_id INTEGER NOT NULL,
+                log_date TEXT NOT NULL,
+                status TEXT NOT NULL,
+                weight INTEGER NOT NULL DEFAULT 1,
+                created_at TEXT NOT NULL DEFAULT (datetime('now')),
+                FOREIGN KEY (user_id) REFERENCES users(id) ON DELETE CASCADE,
+                FOREIGN KEY (subject_id) REFERENCES subjects(id) ON DELETE CASCADE
+            );
+            CREATE TABLE timetable_slots (
+                id INTEGER PRIMARY KEY AUTOINCREMENT,
+                user_id INTEGER NOT NULL,
+                subject_id INTEGER NOT NULL,
+                day_of_week INTEGER NOT NULL,
+                start_time TEXT NOT NULL,
+                class_weight INTEGER NOT NULL DEFAULT 1,
+                FOREIGN KEY (user_id) REFERENCES users(id) ON DELETE CASCADE,
+                FOREIGN KEY (subject_id) REFERENCES subjects(id) ON DELETE CASCADE
+            );
+            CREATE TABLE grade_scale (
+                id INTEGER PRIMARY KEY AUTOINCREMENT,
+                user_id INTEGER NOT NULL,
+                label TEXT NOT NULL,
+                points REAL NOT NULL,
+                sort_order INTEGER NOT NULL DEFAULT 0
+            );
+            CREATE TABLE past_semesters (
+                id INTEGER PRIMARY KEY AUTOINCREMENT,
+                user_id INTEGER NOT NULL,
+                semester_name TEXT NOT NULL,
+                credits REAL NOT NULL,
+                sgpa REAL NOT NULL
+            );
+            CREATE TABLE assignments (
+                id INTEGER PRIMARY KEY AUTOINCREMENT,
+                user_id INTEGER NOT NULL,
+                subject_id INTEGER,
+                title TEXT NOT NULL,
+                due_date TEXT NOT NULL,
+                status TEXT NOT NULL DEFAULT 'pending',
+                completed_at TEXT,
+                notes TEXT DEFAULT '',
+                created_at TEXT NOT NULL DEFAULT (datetime('now')),
+                FOREIGN KEY (user_id) REFERENCES users(id) ON DELETE CASCADE,
+                FOREIGN KEY (subject_id) REFERENCES subjects(id) ON DELETE SET NULL
+            );
+            INSERT INTO users (id, google_sub, email, name) VALUES (1, 'g:1', 'migrated@example.com', 'Migrated User');
+            INSERT INTO subjects (id, user_id, name, credits, target_pct, expected_grade) VALUES (42, 1, 'Discrete Math', 4.0, 80.0, 'O');
+            INSERT INTO attendance_logs (user_id, subject_id, log_date, status, weight) VALUES (1, 42, '2026-12-20', 'attended', 1);
+            INSERT INTO timetable_slots (user_id, subject_id, day_of_week, start_time, class_weight) VALUES (1, 42, 0, '09:00', 1);
+            INSERT INTO assignments (user_id, subject_id, title, due_date) VALUES (1, 42, 'Problem Set', '2026-12-28');
+            INSERT INTO grade_scale (user_id, label, points, sort_order) VALUES (1, 'O', 10.0, 1);
+            INSERT INTO past_semesters (user_id, semester_name, credits, sgpa) VALUES (1, 'Sem 1', 20.0, 9.2);
+            """
+        )
+        conn.commit()
+        conn.close()
+
+        db.DB_PATH = legacy_db
+        db.init_db()
+        # Running init_db a second time must be idempotent
+        db.init_db()
+
+        with db.get_connection() as check_conn:
+            tables = {
+                r["name"]
+                for r in check_conn.execute(
+                    "SELECT name FROM sqlite_master WHERE type = 'table'"
+                ).fetchall()
+            }
+            self.assertNotIn("grade_scale", tables)
+            self.assertNotIn("past_semesters", tables)
+
+            subj_cols = {
+                r["name"]
+                for r in check_conn.execute("PRAGMA table_info(subjects)").fetchall()
+            }
+            self.assertNotIn("credits", subj_cols)
+            self.assertNotIn("expected_grade", subj_cols)
+            self.assertIn("target_pct", subj_cols)
+
+            subj = check_conn.execute("SELECT * FROM subjects WHERE id = 42").fetchone()
+            self.assertIsNotNone(subj)
+            self.assertEqual(subj["name"], "Discrete Math")
+            self.assertEqual(subj["target_pct"], 80.0)
+            self.assertEqual(check_conn.execute("SELECT COUNT(*) AS c FROM attendance_logs WHERE subject_id = 42").fetchone()["c"], 1)
+            self.assertEqual(check_conn.execute("SELECT COUNT(*) AS c FROM timetable_slots WHERE subject_id = 42").fetchone()["c"], 1)
+            self.assertEqual(check_conn.execute("SELECT COUNT(*) AS c FROM assignments WHERE subject_id = 42").fetchone()["c"], 1)
+
+    # --- Subjects, Attendance & Undo ---
 
     def test_subject_crud_and_duplicate_conflict(self):
         self._act_as(self._create_test_user())
-        res = self.client.post("/api/subjects", json={"name": "Compiler Design", "credits": 4.0, "target_pct": 80.0})
+        res = self.client.post("/api/subjects", json={"name": "Compiler Design", "target_pct": 80.0})
         self.assertEqual(res.status_code, 201)
         sid = res.json()["id"]
+        self.assertNotIn("credits", res.json())
+        self.assertNotIn("expected_grade", res.json())
 
-        dup = self.client.post("/api/subjects", json={"name": "Compiler Design", "credits": 4.0})
+        dup = self.client.post("/api/subjects", json={"name": "Compiler Design"})
         self.assertEqual(dup.status_code, 409)
 
-        upd = self.client.put(f"/api/subjects/{sid}", json={"credits": 3.0, "expected_grade": "A+"})
+        upd = self.client.put(f"/api/subjects/{sid}", json={"target_pct": 85.0})
         self.assertEqual(upd.status_code, 200)
-        self.assertEqual(upd.json()["credits"], 3.0)
+        self.assertEqual(upd.json()["target_pct"], 85.0)
 
         dele = self.client.delete(f"/api/subjects/{sid}")
         self.assertEqual(dele.status_code, 200)
         self.assertEqual(self.client.get("/api/subjects").json(), [])
+
+    def test_subject_with_no_attendance_records_and_stats(self):
+        self._act_as(self._create_test_user())
+        res = self.client.post("/api/subjects", json={"name": "Graph Theory", "target_pct": 75.0})
+        self.assertEqual(res.status_code, 201)
+        subj = res.json()
+        self.assertIsNone(subj["percentage"])
+        self.assertEqual(subj["status"], "neutral")
+        self.assertEqual(subj["attended"], 0)
+        self.assertEqual(subj["missed"], 0)
+        self.assertEqual(subj["total"], 0)
+        self.assertEqual(subj["message"], "No classes logged yet.")
+
+        sid = subj["id"]
+        for _ in range(3):
+            self.client.post("/api/attendance", json={"subject_id": sid, "status": "attended", "log_date": "2026-12-20"})
+        self.client.post("/api/attendance", json={"subject_id": sid, "status": "missed", "log_date": "2026-12-20"})
+
+        listed = self.client.get("/api/subjects").json()[0]
+        self.assertEqual(listed["attended"], 3)
+        self.assertEqual(listed["missed"], 1)
+        self.assertEqual(listed["total"], 4)
+        self.assertEqual(listed["percentage"], 75.0)
+        self.assertEqual(listed["status"], "warning")
+        self.assertEqual(listed["can_skip"], 0)
 
     def test_b08_undo_scoped_to_date(self):
         self._act_as(self._create_test_user())
@@ -123,13 +334,11 @@ class PulseTrackTestCase(unittest.TestCase):
             201,
         )
 
-        # Undo 2026-12-21 only
         res = self.client.delete(f"/api/attendance/undo/{sid}?log_date=2026-12-21")
         self.assertEqual(res.status_code, 200)
         history = self.client.get(f"/api/attendance/{sid}").json()
         self.assertEqual([h["log_date"] for h in history], ["2026-12-20"])
 
-        # Second undo on 2026-12-21 must 404 and leave 2026-12-20 intact
         res2 = self.client.delete(f"/api/attendance/undo/{sid}?log_date=2026-12-21")
         self.assertEqual(res2.status_code, 404)
         history2 = self.client.get(f"/api/attendance/{sid}").json()
@@ -166,46 +375,45 @@ class PulseTrackTestCase(unittest.TestCase):
                 f"Expected 422 for limit={bad}",
             )
 
-    # --- Timetable & Today's Classes ---
+    # --- Timetable Day View vs Weekly View ---
 
-    def test_timetable_and_today_view(self):
+    def test_timetable_day_view_and_weekly_view(self):
         self._act_as(self._create_test_user())
-        sid = self.client.post("/api/subjects", json={"name": "Algorithms"}).json()["id"]
-        slot = self.client.post(
-            "/api/timetable",
-            json={"subject_id": sid, "day_of_week": 0, "start_time": "09:30", "class_weight": 2},
+        s_mon = self.client.post("/api/subjects", json={"name": "Algorithms"}).json()["id"]
+        s_wed = self.client.post("/api/subjects", json={"name": "OS"}).json()["id"]
+
+        self.assertEqual(
+            self.client.post("/api/timetable", json={"subject_id": s_mon, "day_of_week": 0, "start_time": "09:30", "class_weight": 2}).status_code,
+            201,
         )
-        self.assertEqual(slot.status_code, 201)
+        self.assertEqual(
+            self.client.post("/api/timetable", json={"subject_id": s_wed, "day_of_week": 2, "start_time": "11:00", "class_weight": 1}).status_code,
+            201,
+        )
 
-        self.client.post("/api/attendance", json={"subject_id": sid, "status": "attended", "log_date": "2026-12-21", "weight": 2})
-        today = self.client.get("/api/today?day_of_week=0&client_date=2026-12-21").json()
-        self.assertEqual(today["date"], "2026-12-21")
-        self.assertEqual(len(today["classes"]), 1)
-        self.assertEqual(today["classes"][0]["logged_today"], "attended")
+        self.client.post("/api/attendance", json={"subject_id": s_mon, "status": "attended", "log_date": "2026-12-21", "weight": 2})
 
-    # --- GPA & Custom Grade Scale ---
+        # Day View: Monday only
+        mon = self.client.get("/api/today?day_of_week=0&client_date=2026-12-21").json()
+        self.assertEqual(mon["day_name"], "Monday")
+        self.assertEqual(len(mon["classes"]), 1)
+        self.assertEqual(mon["classes"][0]["subject"]["name"], "Algorithms")
+        self.assertEqual(mon["classes"][0]["logged_today"], "attended")
 
-    def test_gpa_what_if_and_custom_scale(self):
-        self._act_as(self._create_test_user())
-        s1 = self.client.post("/api/subjects", json={"name": "Math", "credits": 4.0, "expected_grade": "O"}).json()["id"]
-        s2 = self.client.post("/api/subjects", json={"name": "Physics", "credits": 4.0, "expected_grade": "A"}).json()["id"]
+        # Day View: Wednesday only
+        wed = self.client.get("/api/today?day_of_week=2&client_date=2026-12-23").json()
+        self.assertEqual(wed["day_name"], "Wednesday")
+        self.assertEqual(len(wed["classes"]), 1)
+        self.assertEqual(wed["classes"][0]["subject"]["name"], "OS")
 
-        gpa = self.client.get("/api/gpa").json()
-        self.assertEqual(gpa["sgpa"], 9.0)
+        # Weekly View: all 7 days
+        weekly = self.client.get("/api/timetable/weekly").json()
+        self.assertEqual(len(weekly["days"]), 7)
+        self.assertEqual(len(weekly["days"][0]["slots"]), 1)
+        self.assertEqual(len(weekly["days"][1]["slots"]), 0)
+        self.assertEqual(len(weekly["days"][2]["slots"]), 1)
 
-        sim = self.client.post("/api/gpa/what-if", json={"overrides": {str(s2): "O"}}).json()
-        self.assertEqual(sim["simulated_sgpa"], 10.0)
-        self.assertEqual(sim["delta"], 1.0)
-
-        # Custom 4-point scale & reset
-        upd = self.client.put("/api/grade-scale", json={"grades": [{"label": "A", "points": 4.0}, {"label": "B", "points": 3.0}]})
-        self.assertEqual(upd.status_code, 200)
-        reset = self.client.post("/api/grade-scale/reset")
-        self.assertEqual(reset.status_code, 200)
-        self.assertEqual(len(reset.json()), 8)
-
-    # --- Demo Data (B03) & Exports ---
-
+    # --- Assignments & Heatmap ---
 
     def test_assignment_crud_and_deadline_alerts(self):
         self._act_as(self._create_test_user())
@@ -224,10 +432,12 @@ class PulseTrackTestCase(unittest.TestCase):
         )
         self.assertEqual(created.status_code, 201)
         assignment_id = created.json()["id"]
+        self.assertEqual(created.json()["subject_id"], sid)
 
         listing = self.client.get(f"/api/assignments?client_date={today.isoformat()}").json()
         self.assertEqual(listing["alerts"]["pending"], 1)
         self.assertEqual(listing["alerts"]["due_soon"], 1)
+        self.assertEqual(listing["assignments"][0]["subject_name"], "Data Structures")
 
         completed = self.client.put(
             f"/api/assignments/{assignment_id}",
@@ -235,7 +445,9 @@ class PulseTrackTestCase(unittest.TestCase):
         )
         self.assertEqual(completed.status_code, 200)
         self.assertEqual(completed.json()["status"], "completed")
-        self.assertEqual(completed.json()["urgency"], "completed")
+
+        listing_done = self.client.get(f"/api/assignments?client_date={today.isoformat()}").json()
+        self.assertEqual(listing_done["assignments"][0]["urgency"], "completed")
 
         pending = self.client.put(
             f"/api/assignments/{assignment_id}",
@@ -288,14 +500,35 @@ class PulseTrackTestCase(unittest.TestCase):
         self.assertEqual(payload["summary"]["active_days"], 2)
         self.assertEqual(payload["summary"]["current_streak"], 2)
 
+    # --- Exports without GPA ---
 
-    # Demo removal and per-user isolation checks
+    def test_v32_exports_work_without_gpa_fields(self):
+        self._act_as(self._create_test_user())
+        sid = self.client.post("/api/subjects", json={"name": "Linear Algebra", "target_pct": 80.0}).json()["id"]
+        self.client.post("/api/attendance", json={"subject_id": sid, "status": "attended", "log_date": "2026-12-20"})
+
+        json_res = self.client.get("/api/export/json")
+        self.assertEqual(json_res.status_code, 200)
+        exported = json_res.json()
+        self.assertNotIn("grade_scale", exported)
+        self.assertNotIn("past_semesters", exported)
+        self.assertEqual(len(exported["subjects"]), 1)
+        self.assertNotIn("credits", exported["subjects"][0])
+        self.assertNotIn("expected_grade", exported["subjects"][0])
+
+        csv_res = self.client.get("/api/export/csv")
+        self.assertEqual(csv_res.status_code, 200)
+        rows = list(csv.reader(io.StringIO(csv_res.text)))
+        self.assertEqual(
+            rows[0],
+            ["Subject", "Target %", "Attended", "Missed", "Total", "Attendance %", "Status", "Buffer Message"],
+        )
+        self.assertEqual(rows[1][0], "Linear Algebra")
+
+    # --- Demo removal & User Isolation ---
 
     def test_demo_endpoints_removed(self):
-        # Unauthenticated demo login endpoint must not exist
         self.assertEqual(self.client.post("/api/auth/demo").status_code, 404)
-
-        # Authenticated demo data loader endpoint must not exist
         user = self._create_test_user()
         self._act_as(user)
         self.assertEqual(self.client.post("/api/demo/load").status_code, 404)
@@ -312,7 +545,7 @@ class PulseTrackTestCase(unittest.TestCase):
         self.assertNotEqual(user_a["id"], user_b["id"])
 
         self._act_as(user_a)
-        res = self.client.post("/api/subjects", json={"name": "User A Only", "credits": 4.0})
+        res = self.client.post("/api/subjects", json={"name": "User A Only", "target_pct": 75.0})
         self.assertEqual(res.status_code, 201)
         subj_id = res.json()["id"]
 
@@ -322,95 +555,24 @@ class PulseTrackTestCase(unittest.TestCase):
         )
         self.assertEqual(asg_res.status_code, 201)
 
-        # Switch to User B — must not see User A's subject or assignment
         self._act_as(user_b)
         self.assertEqual(self.client.get("/api/subjects").json(), [])
         self.assertEqual(self.client.get("/api/assignments").json()["assignments"], [])
         self.assertEqual(self.client.delete(f"/api/subjects/{subj_id}").status_code, 404)
 
+    # --- v3.2 Frontend Structure Contract ---
 
-    # --- Assignments & Academic Activity Heatmap ---
-
-    def test_assignment_crud_and_deadline_alerts(self):
-        self._login_demo()
-        sid = self.client.post("/api/subjects", json={"name": "Data Structures"}).json()["id"]
-        today = date.today()
-        due_date = (today + timedelta(days=2)).isoformat()
-
-        created = self.client.post(
-            "/api/assignments",
-            json={
-                "title": "Trees worksheet",
-                "subject_id": sid,
-                "due_date": due_date,
-                "notes": "Complete questions 1-5",
-            },
-        )
-        self.assertEqual(created.status_code, 201)
-        assignment_id = created.json()["id"]
-
-        listing = self.client.get(f"/api/assignments?client_date={today.isoformat()}").json()
-        self.assertEqual(listing["alerts"]["pending"], 1)
-        self.assertEqual(listing["alerts"]["due_soon"], 1)
-
-        completed = self.client.put(
-            f"/api/assignments/{assignment_id}",
-            json={"status": "completed", "completed_at": today.isoformat()},
-        )
-        self.assertEqual(completed.status_code, 200)
-        self.assertEqual(completed.json()["status"], "completed")
-        self.assertEqual(completed.json()["urgency"], "completed")
-
-        pending = self.client.put(
-            f"/api/assignments/{assignment_id}",
-            json={"status": "pending"},
-        )
-        self.assertEqual(pending.status_code, 200)
-        self.assertIsNone(pending.json()["completed_at"])
-
-        deleted = self.client.delete(f"/api/assignments/{assignment_id}")
-        self.assertEqual(deleted.status_code, 200)
-        self.assertEqual(self.client.delete(f"/api/assignments/{assignment_id}").status_code, 404)
-
-    def test_heatmap_counts_attendance_and_completed_assignments(self):
-        self._login_demo()
-        sid = self.client.post("/api/subjects", json={"name": "Database Systems"}).json()["id"]
-        today = date.today()
-        yesterday = (today - timedelta(days=1)).isoformat()
-        today_iso = today.isoformat()
-
-        attendance = self.client.post(
-            "/api/attendance",
-            json={
-                "subject_id": sid,
-                "status": "attended",
-                "log_date": yesterday,
-                "weight": 2,
-            },
-        )
-        self.assertEqual(attendance.status_code, 201)
-
-        assignment = self.client.post(
-            "/api/assignments",
-            json={"title": "SQL practice", "due_date": today_iso},
-        )
-        self.assertEqual(assignment.status_code, 201)
-        completed = self.client.put(
-            f"/api/assignments/{assignment.json()['id']}",
-            json={"status": "completed", "completed_at": today_iso},
-        )
-        self.assertEqual(completed.status_code, 200)
-
-        response = self.client.get(
-            f"/api/activity/heatmap?days=14&client_date={today_iso}"
-        )
-        self.assertEqual(response.status_code, 200)
-        payload = response.json()
-        by_date = {item["date"]: item for item in payload["days"]}
-        self.assertEqual(by_date[yesterday]["attended"], 2)
-        self.assertEqual(by_date[today_iso]["assignments_done"], 1)
-        self.assertEqual(payload["summary"]["active_days"], 2)
-        self.assertEqual(payload["summary"]["current_streak"], 2)
+    def test_v32_frontend_contracts(self):
+        html = Path("static/index.html").read_text(encoding="utf-8")
+        self.assertNotIn("gpa.js", html)
+        self.assertNotIn("tab-gpa", html)
+        self.assertNotIn("sum-free-periods", html)
+        self.assertNotIn("subjects-ribbon", html)
+        self.assertNotIn("today-attendance-ring", html)
+        self.assertIn("today-subject-attendance-list", html)
+        self.assertIn("v3.2", html)
+        self.assertFalse(Path("static/gpa.js").exists())
+        self.assertFalse(Path("gpa_routes.py").exists())
 
 
 if __name__ == "__main__":
