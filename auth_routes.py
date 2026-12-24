@@ -1,4 +1,5 @@
 import os
+import re
 import secrets
 from typing import Optional
 
@@ -49,6 +50,8 @@ SESSION_SECRET = _load_session_secret()
 GOOGLE_CLIENT_ID = os.getenv("GOOGLE_CLIENT_ID", "").strip()
 COOKIE_NAME = "pulsetrack_session"
 SESSION_MAX_AGE = 60 * 60 * 24 * 14  # 14 days
+MAX_AVATAR_LEN = 150_000
+DATA_IMAGE_RE = re.compile(r"^data:image/(png|jpeg|webp);base64,[A-Za-z0-9+/=]+$")
 
 serializer = URLSafeTimedSerializer(SESSION_SECRET)
 router = APIRouter(prefix="/api", tags=["Auth & Profile"])
@@ -59,16 +62,53 @@ class GoogleLoginPayload(BaseModel):
 
 
 class ProfileUpdate(BaseModel):
-    name: Optional[str] = Field(default=None, min_length=1, max_length=100)
-    college: Optional[str] = Field(default=None, max_length=150)
+    name: Optional[str] = Field(default=None, min_length=1, max_length=80)
+    bio: Optional[str] = Field(default=None, max_length=160)
+    college: Optional[str] = Field(default=None, max_length=120)
     department: Optional[str] = Field(default=None, max_length=100)
     semester: Optional[str] = Field(default=None, max_length=40)
+    roll_no: Optional[str] = Field(default=None, max_length=60)
     roll_number: Optional[str] = Field(default=None, max_length=60)
+    avatar_url: Optional[str] = Field(default=None)
 
 
 def _is_https(request: Request) -> bool:
     proto = request.headers.get("x-forwarded-proto", request.url.scheme)
-    return proto == "https"
+    return proto.split(",")[0].strip().lower() == "https"
+
+
+def _validate_avatar_url(value: str) -> str:
+    cleaned = value.strip()
+    if cleaned == "":
+        return ""
+    if len(cleaned) > MAX_AVATAR_LEN:
+        raise HTTPException(
+            status_code=400,
+            detail="Avatar image is too large (max 150,000 characters).",
+        )
+    if cleaned.startswith(("https://", "http://")):
+        return cleaned
+    if DATA_IMAGE_RE.match(cleaned):
+        return cleaned
+    raise HTTPException(
+        status_code=400,
+        detail="Invalid avatar URL. Use an http(s) URL or PNG/JPEG/WebP base64 image.",
+    )
+
+
+def _serialize_user(row: dict) -> dict:
+    roll_val = (row.get("roll_no") or row.get("roll_number") or "").strip()
+    return {
+        "id": row["id"],
+        "email": row["email"],
+        "name": row.get("name") or "",
+        "avatar_url": row.get("avatar_url") or "",
+        "bio": row.get("bio") or "",
+        "college": row.get("college") or "",
+        "department": row.get("department") or "",
+        "semester": row.get("semester") or "",
+        "roll_no": roll_val,
+    }
 
 
 def set_session_cookie(request: Request, response: Response, user_id: int) -> None:
@@ -77,6 +117,7 @@ def set_session_cookie(request: Request, response: Response, user_id: int) -> No
         key=COOKIE_NAME,
         value=token,
         max_age=SESSION_MAX_AGE,
+        path="/",
         httponly=True,
         secure=_is_https(request),
         samesite="lax",
@@ -113,7 +154,9 @@ def _upsert_google_user(google_sub: str, email: str, name: str, avatar_url: str 
         ).fetchone()
 
         if existing:
-            if avatar_url:
+            # Preserve a user's custom uploaded data-URL photo; otherwise sync Google photo
+            existing_avatar = (dict(existing).get("avatar_url") or "").strip()
+            if avatar_url and not existing_avatar.startswith("data:image/"):
                 conn.execute(
                     "UPDATE users SET avatar_url = ? WHERE id = ?",
                     (avatar_url, existing["id"]),
@@ -129,6 +172,7 @@ def _upsert_google_user(google_sub: str, email: str, name: str, avatar_url: str 
         conn.commit()
         user = conn.execute("SELECT * FROM users WHERE id = ?", (user_id,)).fetchone()
     return dict(user)
+
 
 @router.get("/auth/config")
 def get_auth_config():
@@ -169,26 +213,46 @@ def login_with_google(
         google_sub=google_sub, email=email, name=name, avatar_url=avatar
     )
     set_session_cookie(request, response, user["id"])
-    return {"user": user}
+    return {"user": _serialize_user(user)}
 
 
 @router.post("/auth/logout")
-def logout(response: Response):
-    response.delete_cookie(COOKIE_NAME)
+def logout(request: Request, response: Response):
+    response.delete_cookie(
+        key=COOKIE_NAME,
+        path="/",
+        httponly=True,
+        secure=_is_https(request),
+        samesite="lax",
+    )
     return {"logged_out": True}
 
 
 @router.get("/auth/me")
 def get_me(user: dict = Depends(get_current_user)):
-    return {"user": user}
+    return {"user": _serialize_user(user)}
 
 
-@router.put("/profile")
-def update_profile(payload: ProfileUpdate, user: dict = Depends(get_current_user)):
+def _apply_profile_update(payload: ProfileUpdate, user: dict) -> dict:
     updates = payload.model_dump(exclude_unset=True)
-    cleaned = {k: (v.strip() if isinstance(v, str) else v) for k, v in updates.items()}
+    cleaned: dict = {}
+
+    for key, val in updates.items():
+        if val is None:
+            continue
+        cleaned[key] = val.strip() if isinstance(val, str) else val
+
     if "name" in cleaned and not cleaned["name"]:
-        raise HTTPException(status_code=400, detail="Name cannot be empty.")
+        raise HTTPException(status_code=400, detail="Display name cannot be empty.")
+
+    if "avatar_url" in cleaned:
+        cleaned["avatar_url"] = _validate_avatar_url(cleaned["avatar_url"])
+
+    # Keep roll_no and legacy roll_number synchronized cleanly
+    if "roll_no" in cleaned:
+        cleaned["roll_number"] = cleaned["roll_no"]
+    elif "roll_number" in cleaned:
+        cleaned["roll_no"] = cleaned["roll_number"]
 
     if cleaned:
         set_clause = ", ".join(f"{col} = ?" for col in cleaned)
@@ -197,6 +261,16 @@ def update_profile(payload: ProfileUpdate, user: dict = Depends(get_current_user
             conn.execute(f"UPDATE users SET {set_clause} WHERE id = ?", values)
             conn.commit()
             updated = conn.execute("SELECT * FROM users WHERE id = ?", (user["id"],)).fetchone()
-        return {"user": dict(updated)}
+        return {"user": _serialize_user(dict(updated))}
 
-    return {"user": user}
+    return {"user": _serialize_user(user)}
+
+
+@router.put("/auth/profile")
+def update_auth_profile(payload: ProfileUpdate, user: dict = Depends(get_current_user)):
+    return _apply_profile_update(payload, user)
+
+
+@router.put("/profile")
+def update_profile(payload: ProfileUpdate, user: dict = Depends(get_current_user)):
+    return _apply_profile_update(payload, user)

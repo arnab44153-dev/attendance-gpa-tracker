@@ -109,10 +109,12 @@ POSTGRES_STATEMENTS = [
         email TEXT NOT NULL UNIQUE,
         name TEXT NOT NULL,
         avatar_url TEXT DEFAULT '',
+        bio TEXT DEFAULT '',
         college TEXT DEFAULT '',
         department TEXT DEFAULT '',
         semester TEXT DEFAULT '',
         roll_number TEXT DEFAULT '',
+        roll_no TEXT DEFAULT '',
         created_at TIMESTAMP NOT NULL DEFAULT CURRENT_TIMESTAMP
     )
     """,
@@ -219,12 +221,53 @@ def _migrate_remove_gpa_sqlite(conn: sqlite3.Connection) -> None:
         conn.execute("PRAGMA foreign_keys = ON;")
 
 
+def _migrate_profile_fields_postgres(conn) -> None:
+    conn.execute("ALTER TABLE users ADD COLUMN IF NOT EXISTS bio TEXT DEFAULT ''")
+    conn.execute("ALTER TABLE users ADD COLUMN IF NOT EXISTS college TEXT DEFAULT ''")
+    conn.execute("ALTER TABLE users ADD COLUMN IF NOT EXISTS semester TEXT DEFAULT ''")
+    conn.execute("ALTER TABLE users ADD COLUMN IF NOT EXISTS roll_no TEXT DEFAULT ''")
+    conn.execute("ALTER TABLE users ADD COLUMN IF NOT EXISTS avatar_url TEXT DEFAULT ''")
+    # Preserve any legacy roll_number values without dropping the column
+    conn.execute(
+        """
+        UPDATE users
+        SET roll_no = roll_number
+        WHERE (roll_no IS NULL OR roll_no = '')
+          AND roll_number IS NOT NULL AND roll_number <> ''
+        """
+    )
+
+
+def _migrate_profile_fields_sqlite(conn: sqlite3.Connection) -> None:
+    cols = {row["name"] for row in conn.execute("PRAGMA table_info(users)").fetchall()}
+    for col, col_def in (
+        ("avatar_url", "TEXT DEFAULT ''"),
+        ("bio", "TEXT DEFAULT ''"),
+        ("college", "TEXT DEFAULT ''"),
+        ("semester", "TEXT DEFAULT ''"),
+        ("roll_no", "TEXT DEFAULT ''"),
+    ):
+        if col not in cols:
+            conn.execute(f"ALTER TABLE users ADD COLUMN {col} {col_def};")
+
+    if "roll_number" in cols:
+        conn.execute(
+            """
+            UPDATE users
+            SET roll_no = roll_number
+            WHERE (roll_no IS NULL OR roll_no = '')
+              AND roll_number IS NOT NULL AND roll_number <> ''
+            """
+        )
+
+
 def init_db() -> None:
     if USE_POSTGRES:
         with get_connection() as conn:
             for stmt in POSTGRES_STATEMENTS:
                 conn.execute(stmt)
             _migrate_remove_gpa_postgres(conn)
+            _migrate_profile_fields_postgres(conn)
         return
 
     with get_connection() as conn:
@@ -236,10 +279,12 @@ def init_db() -> None:
                 email TEXT NOT NULL UNIQUE,
                 name TEXT NOT NULL,
                 avatar_url TEXT DEFAULT '',
+                bio TEXT DEFAULT '',
                 college TEXT DEFAULT '',
                 department TEXT DEFAULT '',
                 semester TEXT DEFAULT '',
                 roll_number TEXT DEFAULT '',
+                roll_no TEXT DEFAULT '',
                 created_at TEXT NOT NULL DEFAULT (datetime('now'))
             );
 
@@ -292,6 +337,7 @@ def init_db() -> None:
             """
         )
         _migrate_remove_gpa_sqlite(conn)
+        _migrate_profile_fields_sqlite(conn)
 
 
 if __name__ == "__main__":
