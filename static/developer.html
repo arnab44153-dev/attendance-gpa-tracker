@@ -1,0 +1,300 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Developer Details — PulseTrack v4.0</title>
+  <link rel="icon" type="image/svg+xml" href="/static/assets/logo_kit/favicon.svg" />
+  <link rel="stylesheet" href="/static/fonts.css" />
+  <style>
+    @font-face {
+      font-family: "Unibody 8";
+      src: url("/static/assets/logo_kit/fonts/Unibody%208%20Regular.ttf") format("truetype");
+      font-weight: 400;
+      font-style: normal;
+      font-display: swap;
+    }
+
+    :root {
+      --cream: #FBF7F2;
+      --paper: #F4EDE4;
+      --sage: #6F8A70;
+      --sage-soft: #E8EFE7;
+      --clay: #C47F5E;
+      --ink: #2B2623;
+      --ink-soft: #5A514A;
+      --line: #E0D5C8;
+    }
+
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+
+    body {
+      min-height: 100vh;
+      background:
+        radial-gradient(ellipse at 18% 12%, rgba(169, 187, 168, 0.22), transparent 52%),
+        radial-gradient(ellipse at 85% 88%, rgba(212, 154, 122, 0.2), transparent 48%),
+        var(--cream);
+      color: var(--ink);
+      font-family: "Rajdhani", "Inter", sans-serif;
+      font-weight: 500;
+      display: flex;
+      flex-direction: column;
+      line-height: 1.55;
+    }
+
+    .dev-header {
+      max-width: 1040px;
+      width: 100%;
+      margin: 0 auto;
+      padding: 24px 28px;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: 16px;
+    }
+
+    .dev-brand {
+      display: inline-flex;
+      align-items: center;
+      gap: 12px;
+      text-decoration: none;
+      color: var(--ink);
+    }
+
+    .dev-brand img {
+      width: 34px;
+      height: 34px;
+    }
+
+    .dev-brand-name {
+      font-family: "Unibody 8", monospace;
+      font-size: 16px;
+      letter-spacing: 0.04em;
+    }
+
+    .back-link {
+      display: inline-flex;
+      align-items: center;
+      gap: 8px;
+      padding: 8px 16px;
+      border-radius: 999px;
+      border: 1px solid var(--line);
+      background: rgba(255, 255, 255, 0.72);
+      color: var(--ink);
+      text-decoration: none;
+      font-family: "Exo 2", sans-serif;
+      font-size: 14px;
+      font-weight: 600;
+      transition: transform 180ms ease, border-color 180ms ease, background 180ms ease;
+    }
+
+    .back-link:hover {
+      border-color: var(--clay);
+      background: #FFFFFF;
+      transform: translateX(-2px);
+    }
+
+    .dev-main {
+      flex: 1;
+      max-width: 880px;
+      width: 100%;
+      margin: 24px auto 64px;
+      padding: 0 28px;
+    }
+
+    .dev-card {
+      background: rgba(255, 255, 255, 0.78);
+      border: 1px solid var(--line);
+      border-radius: 24px;
+      padding: 40px 38px;
+      box-shadow: 0 20px 60px rgba(43, 38, 35, 0.07);
+      display: flex;
+      flex-direction: column;
+      gap: 28px;
+    }
+
+    .dev-eyebrow {
+      font-family: "Share Tech Mono", monospace;
+      font-size: 11px;
+      letter-spacing: 0.14em;
+      text-transform: uppercase;
+      color: var(--sage);
+      background: var(--sage-soft);
+      border: 1px solid rgba(111, 138, 112, 0.28);
+      padding: 5px 12px;
+      border-radius: 999px;
+      width: fit-content;
+    }
+
+    .dev-title {
+      font-family: "Unibody 8", monospace;
+      font-size: clamp(26px, 4vw, 38px);
+      font-weight: 400;
+      line-height: 1.2;
+      color: var(--ink);
+    }
+
+    .dev-lead {
+      font-size: 18px;
+      color: var(--ink-soft);
+      max-width: 620px;
+    }
+
+    .dev-grid {
+      display: grid;
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+      gap: 14px;
+    }
+
+    .dev-tile {
+      padding: 18px;
+      border-radius: 16px;
+      background: var(--paper);
+      border: 1px solid var(--line);
+      display: flex;
+      flex-direction: column;
+      gap: 6px;
+    }
+
+    .dev-tile-label {
+      font-family: "Share Tech Mono", monospace;
+      font-size: 11px;
+      letter-spacing: 0.08em;
+      text-transform: uppercase;
+      color: var(--ink-soft);
+    }
+
+    .dev-tile-val {
+      font-family: "Exo 2", sans-serif;
+      font-size: 17px;
+      font-weight: 600;
+      color: var(--ink);
+    }
+
+    .dev-note {
+      border-top: 1px dashed var(--line);
+      padding-top: 18px;
+      font-size: 15px;
+      color: var(--ink-soft);
+      display: flex;
+      flex-wrap: wrap;
+      justify-content: space-between;
+      align-items: center;
+      gap: 12px;
+    }
+
+    .dev-actions {
+      display: flex;
+      gap: 10px;
+      flex-wrap: wrap;
+    }
+
+    .dev-btn {
+      display: inline-flex;
+      align-items: center;
+      gap: 8px;
+      padding: 10px 18px;
+      border-radius: 10px;
+      font-family: "Exo 2", sans-serif;
+      font-size: 14px;
+      font-weight: 600;
+      text-decoration: none;
+      border: 1px solid var(--ink);
+      background: var(--ink);
+      color: var(--cream);
+      transition: transform 160ms ease, background 160ms ease;
+    }
+
+    .dev-btn:hover {
+      background: var(--clay);
+      border-color: var(--clay);
+      transform: translateY(-1px);
+    }
+
+    .dev-btn-ghost {
+      background: transparent;
+      color: var(--ink);
+      border-color: var(--line);
+    }
+
+    .dev-btn-ghost:hover {
+      background: #FFFFFF;
+      border-color: var(--ink);
+      color: var(--ink);
+    }
+
+    .dev-footer {
+      max-width: 1040px;
+      width: 100%;
+      margin: 0 auto;
+      padding: 20px 28px 32px;
+      font-family: "Share Tech Mono", monospace;
+      font-size: 11px;
+      color: var(--ink-soft);
+      display: flex;
+      justify-content: space-between;
+      flex-wrap: wrap;
+      gap: 10px;
+    }
+
+    @media (max-width: 640px) {
+      .dev-card { padding: 26px 20px; }
+      .dev-grid { grid-template-columns: 1fr; }
+      .dev-header, .dev-main, .dev-footer { padding-left: 18px; padding-right: 18px; }
+    }
+  </style>
+</head>
+<body>
+  <header class="dev-header">
+    <a class="dev-brand" href="/login">
+      <img src="/static/assets/logo_kit/pulse-core-mark-transparent.svg" alt="PulseTrack mark" />
+      <span class="dev-brand-name">PULSETRACK</span>
+    </a>
+    <a class="back-link" href="/login">&larr; Back to Desk</a>
+  </header>
+
+  <main class="dev-main">
+    <section class="dev-card">
+      <span class="dev-eyebrow">Creator &amp; Architecture</span>
+      <div>
+        <h1 class="dev-title">ARNAB MAHATO</h1>
+        <p class="dev-lead" style="margin-top:12px;">
+          Creator of <strong>PulseTrack</strong> — a calm, subject-centric student workspace designed for attendance buffers, smart timetables, assignment workflows, and daily consistency streaks.
+        </p>
+      </div>
+
+      <div class="dev-grid">
+        <div class="dev-tile">
+          <span class="dev-tile-label">Product</span>
+          <span class="dev-tile-val">PulseTrack v4.0</span>
+        </div>
+        <div class="dev-tile">
+          <span class="dev-tile-label">Backend</span>
+          <span class="dev-tile-val">Python &middot; FastAPI</span>
+        </div>
+        <div class="dev-tile">
+          <span class="dev-tile-label">Frontend</span>
+          <span class="dev-tile-val">Editorial HTML / CSS / JS</span>
+        </div>
+        <div class="dev-tile">
+          <span class="dev-tile-label">Database</span>
+          <span class="dev-tile-val">PostgreSQL &amp; SQLite</span>
+        </div>
+      </div>
+
+      <div class="dev-note">
+        <span>This Developer Details page is ready for your custom bio, portfolio links, and project highlights.</span>
+        <div class="dev-actions">
+          <a class="dev-btn" href="https://github.com/arnab44153-dev/attendance-gpa-tracker" target="_blank" rel="noopener noreferrer">GitHub Repository</a>
+          <a class="dev-btn dev-btn-ghost" href="/login">&larr; Back</a>
+        </div>
+      </div>
+    </section>
+  </main>
+
+  <footer class="dev-footer">
+    <span>&copy; 2026 PulseTrack &middot; Version 4.0</span>
+    <span>Created by Arnab Mahato</span>
+  </footer>
+</body>
+</html>
