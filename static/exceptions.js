@@ -218,6 +218,9 @@ async function addScheduleException(exceptionType, subjectId, note = "", isoDate
         ? `Marked ${targetDate} as Holiday`
         : "Class marked as Cancelled (attendance unaffected)"
     );
+    window.dispatchEvent(new CustomEvent("pulsetrack:exception-added", {
+      detail: { exceptionType, subjectId, note: (note || "").trim(), date: targetDate },
+    }));
     await _syncExceptionViews(targetDate);
   } catch (err) {
     _excToast(err.message || "Could not save schedule exception", "error");

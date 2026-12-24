@@ -4,7 +4,15 @@
   - Supporting families are from the supplied PulseTrack_v3_Font_Setup_Pack.zip.
 */
 
-@import url('https://fonts.googleapis.com/css2?family=Allura&family=Exo+2:wght@400;500;600;700&family=Great+Vibes&family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@400;500;600&family=Orbitron:wght@500;600;700&family=Rajdhani:wght@400;500;600;700&family=Share+Tech+Mono&family=Space+Grotesk:wght@400;500;600;700&display=swap');
+@import url('https://fonts.googleapis.com/css2?family=Allura&family=Exo+2:wght@400;500;600;700&family=Great+Vibes&family=Inter:wght@400;500;600;700&family=Italianno&family=JetBrains+Mono:wght@400;500;600&family=Orbitron:wght@500;600;700&family=Rajdhani:wght@400;500;600;700&family=Share+Tech+Mono&family=Space+Grotesk:wght@400;500;600;700&display=swap');
+
+@font-face {
+  font-family: 'Priestacy';
+  src: url('/static/fonts/Priestacy.otf') format('opentype');
+  font-weight: 400;
+  font-style: normal;
+  font-display: block;
+}
 
 @font-face {
   font-family: 'Unibody 8 Regular';

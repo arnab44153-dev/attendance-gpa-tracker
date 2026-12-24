@@ -37,7 +37,7 @@ export class ScrollChoreography {
     this._onResize = () => {
       if (this._useGsapFlip) {
         this._buildGsapFlipTimeline();
-      } else {
+      } else if (typeof this._updateManual === "function") {
         this._updateManual();
       }
     };

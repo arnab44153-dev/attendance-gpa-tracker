@@ -48,14 +48,18 @@ function _renderProfileSubTab(u) {
   const detailsStripHtml = _buildAcademicDetailsStrip(u);
 
   return `
-    <div class="card profile-hero-centered">
+    <div class="card profile-hero-centered profile-folio-card">
+      <div class="profile-hero-ambient" aria-hidden="true"></div>
       <div class="profile-avatar-wrap">
-        ${avatarHtml}
+        <div class="profile-avatar-ring">${avatarHtml}</div>
       </div>
       <h3 class="profile-display-name">${escapeHtml(u.name || "Student")}</h3>
       ${bioHtml}
       <div class="profile-hero-actions">
-        <button type="button" class="btn btn-primary" id="btn-open-edit-profile">Edit Profile</button>
+        <button type="button" class="btn btn-primary profile-edit-pill" id="btn-open-edit-profile">
+          <svg viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 20h9"></path><path d="M16.5 3.5a2.12 2.12 0 0 1 3 3L7 19l-4 1 1-4L16.5 3.5z"></path></svg>
+          <span>Edit Profile</span>
+        </button>
       </div>
       ${detailsStripHtml}
     </div>
@@ -67,22 +71,31 @@ function _renderSettingsSubTab(u) {
   const isDark = currentTheme !== "light";
 
   return `
-    <div class="settings-stack">
-      <div class="card settings-card">
-        <div class="bento-head">
+    <div class="settings-stack settings-folio-stack">
+      <div class="card settings-card settings-folio-panel">
+        <div class="bento-head settings-panel-head">
           <div>
-            <h3 class="bento-title">Appearance</h3>
-            <p class="bento-sub">Choose your preferred matte theme. Applied immediately and saved in your browser.</p>
+            <span class="bento-eyebrow">01 / Appearance</span>
+            <h3 class="bento-title">Studio Theme</h3>
+            <p class="bento-sub">Select your matte workspace palette. Transitions with a radial wipe and syncs across all pages.</p>
           </div>
         </div>
-        <div class="theme-cards-grid" role="radiogroup" aria-label="Theme preference">
+        <div class="theme-cards-grid theme-cards-studio" role="radiogroup" aria-label="Theme preference">
           <button
             type="button"
-            class="theme-option-card ${isDark ? "is-selected" : ""}"
+            class="theme-option-card theme-studio-card ${isDark ? "is-selected" : ""}"
             data-set-theme="dark"
             role="radio"
             aria-checked="${isDark ? "true" : "false"}"
           >
+            <div class="theme-mini-window theme-mini-dark" aria-hidden="true">
+              <div class="tmw-top"><span></span><span></span><span></span></div>
+              <div class="tmw-body">
+                <div class="tmw-bar" style="width:62%;background:#E5A95C;"></div>
+                <div class="tmw-bar" style="width:86%;background:#3A332D;"></div>
+                <div class="tmw-bar" style="width:46%;background:#7BC09D;"></div>
+              </div>
+            </div>
             <div class="theme-option-top">
               <span class="theme-dots" aria-hidden="true">
                 <span class="theme-dot" style="background:#181513;"></span>
@@ -97,11 +110,19 @@ function _renderSettingsSubTab(u) {
 
           <button
             type="button"
-            class="theme-option-card ${!isDark ? "is-selected" : ""}"
+            class="theme-option-card theme-studio-card ${!isDark ? "is-selected" : ""}"
             data-set-theme="light"
             role="radio"
             aria-checked="${!isDark ? "true" : "false"}"
           >
+            <div class="theme-mini-window theme-mini-light" aria-hidden="true">
+              <div class="tmw-top"><span></span><span></span><span></span></div>
+              <div class="tmw-body">
+                <div class="tmw-bar" style="width:62%;background:#D96B43;"></div>
+                <div class="tmw-bar" style="width:86%;background:#DDD2C2;"></div>
+                <div class="tmw-bar" style="width:46%;background:#4D8B6F;"></div>
+              </div>
+            </div>
             <div class="theme-option-top">
               <span class="theme-dots" aria-hidden="true">
                 <span class="theme-dot" style="background:#F3ECE1;"></span>
@@ -116,46 +137,61 @@ function _renderSettingsSubTab(u) {
         </div>
       </div>
 
-      <div class="card settings-card">
-        <div class="bento-head">
+      <div class="card settings-card settings-folio-panel">
+        <div class="bento-head settings-panel-head">
           <div>
+            <span class="bento-eyebrow">02 / Data &amp; Backups</span>
             <h3 class="bento-title">Data Backup &amp; Export</h3>
             <p class="bento-sub">Download your real PulseTrack data whenever you want a personal backup.</p>
           </div>
         </div>
-        <div class="export-list">
-          <div class="export-row">
-            <div>
-              <div class="export-row-title">Export JSON</div>
-              <div class="export-row-desc">Full backup of your subjects, attendance history, timetable, and assignments.</div>
+        <div class="export-list export-folio-list">
+          <div class="export-row export-folio-row">
+            <div class="export-row-left">
+              <span class="settings-row-icon" aria-hidden="true">
+                <svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"></path><polyline points="14 2 14 8 20 8"></polyline><line x1="8" y1="13" x2="16" y2="13"></line><line x1="8" y1="17" x2="13" y2="17"></line></svg>
+              </span>
+              <div>
+                <div class="export-row-title">Export JSON</div>
+                <div class="export-row-desc">Full backup of your subjects, attendance history, timetable, and assignments.</div>
+              </div>
             </div>
-            <a class="btn btn-primary btn-sm" href="/api/export/json" style="text-decoration:none;">Export JSON</a>
+            <a class="btn btn-primary btn-sm settings-pill-btn" href="/api/export/json" style="text-decoration:none;">Export JSON</a>
           </div>
-          <div class="export-row">
-            <div>
-              <div class="export-row-title">Export CSV</div>
-              <div class="export-row-desc">Spreadsheet-friendly attendance summary export.</div>
+          <div class="export-row export-folio-row">
+            <div class="export-row-left">
+              <span class="settings-row-icon" aria-hidden="true">
+                <svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="3" width="18" height="18" rx="2"></rect><line x1="3" y1="9" x2="21" y2="9"></line><line x1="9" y1="21" x2="9" y2="9"></line></svg>
+              </span>
+              <div>
+                <div class="export-row-title">Export CSV</div>
+                <div class="export-row-desc">Spreadsheet-friendly attendance summary export.</div>
+              </div>
             </div>
-            <a class="btn btn-secondary btn-sm" href="/api/export/csv" style="text-decoration:none;">Export CSV</a>
+            <a class="btn btn-secondary btn-sm settings-pill-btn" href="/api/export/csv" style="text-decoration:none;">Export CSV</a>
           </div>
         </div>
       </div>
 
-      <div class="card settings-card">
-        <div class="bento-head">
+      <div class="card settings-card settings-folio-panel">
+        <div class="bento-head settings-panel-head">
           <div>
+            <span class="bento-eyebrow">03 / Account &amp; Session</span>
             <h3 class="bento-title">Account &amp; Sign Out</h3>
             <p class="bento-sub">Manage your active Google session on this device.</p>
           </div>
         </div>
-        <div class="account-row">
+        <div class="account-row account-folio-row">
           <div class="account-info">
-            <span class="account-badge" aria-hidden="true">
+            <span class="account-badge settings-row-icon is-safe" aria-hidden="true">
               <svg class="svg-icon svg-icon-sm" viewBox="0 0 24 24"><path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"></path></svg>
             </span>
-            <span class="muted">Signed in with Google &bull; <strong style="color:var(--text);font-weight:600;">${escapeHtml(u.email)}</strong></span>
+            <div class="account-text-col">
+              <span class="export-row-title">Google Sign-In</span>
+              <span class="muted" style="font-size:13px;">Signed in as <strong style="color:var(--text);font-weight:600;">${escapeHtml(u.email)}</strong></span>
+            </div>
           </div>
-          <button type="button" class="btn btn-danger" id="btn-logout">Sign Out</button>
+          <button type="button" class="btn btn-danger settings-pill-btn" id="btn-logout">Sign Out</button>
         </div>
       </div>
     </div>
@@ -416,21 +452,27 @@ function _paintProfileWorkspace(u) {
   const bodyHtml = isProfile ? _renderProfileSubTab(u) : _renderSettingsSubTab(u);
 
   container.innerHTML = `
-    <div class="profile-subtabs" role="tablist" aria-label="Profile and settings">
+    <div class="profile-subtabs profile-folio-switcher" role="tablist" aria-label="Profile and settings">
       <button
         type="button"
         class="profile-subtab ${isProfile ? "active" : ""}"
         data-profile-subtab="profile"
         role="tab"
         aria-selected="${isProfile ? "true" : "false"}"
-      >Profile</button>
+      >
+        <svg viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M20 21v-2a4 4 0 0 0-4-4H8a4 4 0 0 0-4 4v2"></path><circle cx="12" cy="7" r="4"></circle></svg>
+        <span>Profile</span>
+      </button>
       <button
         type="button"
         class="profile-subtab ${!isProfile ? "active" : ""}"
         data-profile-subtab="settings"
         role="tab"
         aria-selected="${!isProfile ? "true" : "false"}"
-      >Settings</button>
+      >
+        <svg viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="3"></circle><path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 0 1-2.83 2.83l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 0 1-4 0v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 0 1-2.83-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 0 1 0-4h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 0 1 2.83-2.83l.06.06a1.65 1.65 0 0 0 1.82.33H9a1.65 1.65 0 0 0 1-1.51V3a2 2 0 0 1 4 0v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 0 1 2.83 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82V9a1.65 1.65 0 0 0 1.51 1H21a2 2 0 0 1 0 4h-.09a1.65 1.65 0 0 0-1.51 1z"></path></svg>
+        <span>Settings</span>
+      </button>
     </div>
     ${bodyHtml}
   `;

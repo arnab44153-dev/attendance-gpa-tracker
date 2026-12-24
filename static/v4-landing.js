@@ -449,7 +449,11 @@ function initGoogleSignIn() {
       });
       const data = await res.json();
       if (!res.ok) throw new Error(data.detail || "Google sign-in failed");
-      window.location.href = "/dashboard";
+      try {
+        sessionStorage.removeItem("pulsetrack_v4_intro_seen");
+        sessionStorage.setItem("pt_post_login_intro", "1");
+      } catch (_) {}
+      window.location.href = "/dashboard?welcome=1";
     } catch (err) {
       showError(err.message);
     }

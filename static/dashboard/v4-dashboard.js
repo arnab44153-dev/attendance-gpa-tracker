@@ -66,137 +66,19 @@
   }
 
   /* ------------------------------------------------------------
-     2. INTERACTIVE REPELLING DOT-GRID BACKGROUND (60FPS CANVAS)
-     ------------------------------------------------------------ */
-  function initInteractiveDotGrid() {
-    const canvas = document.getElementById("dash-dotgrid-canvas");
-    if (!canvas) return;
-    const ctx = canvas.getContext("2d");
-
-    const SPACING = 28;
-    const BASE_RADIUS = 1.45;
-    const REPEL_RADIUS = 135;
-    const REPEL_STRENGTH = 24;
-    const SPRING = 0.14;
-    const DAMP = 0.78;
-
-    let w = 0;
-    let h = 0;
-    let dots = [];
-    let mx = -9999;
-    let my = -9999;
-
-    const buildGrid = () => {
-      const dpr = Math.min(2, window.devicePixelRatio || 1);
-      w = window.innerWidth;
-      h = window.innerHeight;
-      canvas.width = Math.floor(w * dpr);
-      canvas.height = Math.floor(h * dpr);
-      ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
-
-      dots = [];
-      const cols = Math.ceil(w / SPACING) + 1;
-      const rows = Math.ceil(h / SPACING) + 1;
-      const ox = (w - (cols - 1) * SPACING) / 2;
-      const oy = (h - (rows - 1) * SPACING) / 2;
-      for (let r = 0; r < rows; r++) {
-        for (let c = 0; c < cols; c++) {
-          const x = ox + c * SPACING;
-          const y = oy + r * SPACING;
-          dots.push({ ox: x, oy: y, x, y, vx: 0, vy: 0 });
-        }
-      }
-    };
-
-    const drawStatic = () => {
-      const isLight = document.documentElement.getAttribute("data-theme") === "light";
-      ctx.clearRect(0, 0, w, h);
-      ctx.fillStyle = isLight ? "rgba(30, 27, 24, 0.24)" : "rgba(237, 232, 224, 0.14)";
-      for (let i = 0; i < dots.length; i++) {
-        const d = dots[i];
-        ctx.beginPath();
-        ctx.arc(d.ox, d.oy, BASE_RADIUS, 0, Math.PI * 2);
-        ctx.fill();
-      }
-    };
-
-    buildGrid();
-    window.addEventListener("resize", () => {
-      buildGrid();
-      if (prefersReduced) drawStatic();
-    }, { passive: true });
-
-    if (prefersReduced) {
-      drawStatic();
-      window.addEventListener("pulsetrack:themechange", drawStatic);
-      return;
-    }
-
-    document.addEventListener("mousemove", (e) => {
-      mx = e.clientX;
-      my = e.clientY;
-    }, { passive: true });
-    document.addEventListener("mouseleave", () => {
-      mx = -9999;
-      my = -9999;
-    });
-
-    const rSq = REPEL_RADIUS * REPEL_RADIUS;
-
-    function tick() {
-      const isLight = document.documentElement.getAttribute("data-theme") === "light";
-      const baseRgb = isLight ? "30, 27, 24" : "237, 232, 224";
-      const baseAlpha = isLight ? 0.24 : 0.14;
-      const accentRgb = isLight ? "217, 107, 67" : "229, 169, 92";
-
-      ctx.clearRect(0, 0, w, h);
-      for (let i = 0; i < dots.length; i++) {
-        const d = dots[i];
-        const dx = d.ox - mx;
-        const dy = d.oy - my;
-        const distSq = dx * dx + dy * dy;
-
-        let tx = d.ox;
-        let ty = d.oy;
-        let influence = 0;
-
-        if (distSq < rSq && distSq > 0.01) {
-          const dist = Math.sqrt(distSq);
-          influence = 1 - dist / REPEL_RADIUS;
-          const push = influence * influence * REPEL_STRENGTH;
-          tx = d.ox + (dx / dist) * push;
-          ty = d.oy + (dy / dist) * push;
-        }
-
-        d.vx = (d.vx + (tx - d.x) * SPRING) * DAMP;
-        d.vy = (d.vy + (ty - d.y) * SPRING) * DAMP;
-        d.x += d.vx;
-        d.y += d.vy;
-
-        const rad = BASE_RADIUS + influence * 1.15;
-        ctx.beginPath();
-        ctx.arc(d.x, d.y, rad, 0, Math.PI * 2);
-        if (influence > 0.22) {
-          ctx.fillStyle = `rgba(${accentRgb}, ${(baseAlpha + influence * 0.34).toFixed(3)})`;
-        } else {
-          ctx.fillStyle = `rgba(${baseRgb}, ${(baseAlpha + influence * 0.18).toFixed(3)})`;
-        }
-        ctx.fill();
-      }
-      requestAnimationFrame(tick);
-    }
-    requestAnimationFrame(tick);
-  }
-
-  /* ------------------------------------------------------------
-     2b. CALM SUNLIT DUST CANVAS (~25% of landing intensity)
+     2. MULTI-DEPTH 3D PARALLAX PARTICLE ATMOSPHERE (60FPS CANVAS)
+        Replaces repelling dot-grid; paired with CSS architectural grid lines.
      ------------------------------------------------------------ */
   function initDashAtmosphere() {
     const canvas = document.getElementById("dash-dust-canvas");
-    if (!canvas || prefersReduced) return;
+    if (!canvas) return;
     const ctx = canvas.getContext("2d");
     let w = 0;
     let h = 0;
+    let pmx = 0.5;
+    let pmy = 0.5;
+    let tmx = 0.5;
+    let tmy = 0.5;
 
     const resize = () => {
       const dpr = Math.min(2, window.devicePixelRatio || 1);
@@ -209,37 +91,77 @@
     resize();
     window.addEventListener("resize", resize, { passive: true });
 
-    const motes = Array.from({ length: 28 }, (_, i) => ({
-      x: Math.random() * w,
-      y: Math.random() * h,
-      r: 0.9 + Math.random() * 1.5,
-      vx: 0.14 + Math.random() * 0.24,
-      vy: -0.05 + Math.random() * 0.09,
-      a: 0.12 + Math.random() * 0.2,
-      phase: Math.random() * Math.PI * 2,
-      kind: i % 3,
-    }));
+    // 3 depth planes: 0=far slow tiny, 1=mid crisp, 2=near larger bokeh
+    const particles = Array.from({ length: 56 }, (_, i) => {
+      const depth = i < 24 ? 0 : i < 44 ? 1 : 2;
+      const scale = depth === 0 ? 0.55 : depth === 1 ? 1.0 : 1.75;
+      return {
+        x: Math.random() * (window.innerWidth || 1440),
+        y: Math.random() * (window.innerHeight || 900),
+        depth,
+        r: (1.0 + Math.random() * 1.45) * scale,
+        vx: (0.08 + Math.random() * 0.22) * (0.45 + depth * 0.45),
+        vy: (-0.06 + Math.random() * 0.12) * (0.5 + depth * 0.4),
+        a: depth === 0 ? 0.14 : depth === 1 ? 0.22 : 0.16,
+        phase: Math.random() * Math.PI * 2,
+        kind: i % 4,
+      };
+    });
 
-    function tick(t) {
+    const drawStatic = () => {
       const isLight = document.documentElement.getAttribute("data-theme") === "light";
       ctx.clearRect(0, 0, w, h);
-      for (const m of motes) {
-        m.x += m.vx;
-        m.y += m.vy + Math.sin(t * 0.0008 + m.phase) * 0.08;
-        if (m.x > w + 10) m.x = -10;
-        if (m.y < -10) m.y = h + 10;
-        if (m.y > h + 10) m.y = -10;
+      for (const m of particles) {
         const rgb = isLight
-          ? (m.kind === 0 ? "217,107,67" : m.kind === 1 ? "77,139,111" : "180,148,108")
-          : (m.kind === 0 ? "229,169,92" : m.kind === 1 ? "123,192,157" : "237,232,224");
+          ? (m.kind === 0 ? "217,107,67" : m.kind === 1 ? "77,139,111" : m.kind === 2 ? "61,122,158" : "90,79,70")
+          : (m.kind === 0 ? "229,169,92" : m.kind === 1 ? "123,192,157" : m.kind === 2 ? "121,169,201" : "237,232,224");
         ctx.beginPath();
         ctx.arc(m.x, m.y, m.r, 0, Math.PI * 2);
         ctx.fillStyle = `rgba(${rgb}, ${m.a.toFixed(3)})`;
         ctx.fill();
       }
+    };
+
+    if (prefersReduced) {
+      drawStatic();
+      window.addEventListener("pulsetrack:themechange", drawStatic);
+    } else {
+      document.addEventListener("mousemove", (e) => {
+        tmx = e.clientX / Math.max(1, w);
+        tmy = e.clientY / Math.max(1, h);
+      }, { passive: true });
+
+      function tick(t) {
+        pmx += (tmx - pmx) * 0.045;
+        pmy += (tmy - pmy) * 0.045;
+        const isLight = document.documentElement.getAttribute("data-theme") === "light";
+        ctx.clearRect(0, 0, w, h);
+        for (const m of particles) {
+          m.x += m.vx;
+          m.y += m.vy + Math.sin(t * 0.0007 + m.phase) * (0.06 + m.depth * 0.04);
+          if (m.x > w + 24) m.x = -24;
+          if (m.y < -24) m.y = h + 24;
+          if (m.y > h + 24) m.y = -24;
+
+          const pxOff = (pmx - 0.5) * (m.depth === 0 ? 10 : m.depth === 1 ? 26 : 48);
+          const pyOff = (pmy - 0.5) * (m.depth === 0 ? 8 : m.depth === 1 ? 20 : 38);
+          const drawX = m.x - pxOff;
+          const drawY = m.y - pyOff;
+
+          const rgb = isLight
+            ? (m.kind === 0 ? "217,107,67" : m.kind === 1 ? "77,139,111" : m.kind === 2 ? "61,122,158" : "90,79,70")
+            : (m.kind === 0 ? "229,169,92" : m.kind === 1 ? "123,192,157" : m.kind === 2 ? "121,169,201" : "237,232,224");
+          const twinkle = 0.78 + Math.sin(t * 0.0014 + m.phase) * 0.22;
+
+          ctx.beginPath();
+          ctx.arc(drawX, drawY, m.r, 0, Math.PI * 2);
+          ctx.fillStyle = `rgba(${rgb}, ${(m.a * twinkle).toFixed(3)})`;
+          ctx.fill();
+        }
+        requestAnimationFrame(tick);
+      }
       requestAnimationFrame(tick);
     }
-    requestAnimationFrame(tick);
 
     // Optional subtle low-opacity Vanta.js FOG
     const vEl = document.getElementById("dash-vanta-bg");
@@ -295,11 +217,18 @@
         <span class="dash-drop dash-drop-2"></span>
       </div>
       <div class="dash-cursor-shell"><span class="dash-cursor-dot"></span></div>
+      <!-- Exact tip-anchored Painter's Brush SVG: bristle tip sits strictly at (0,0) = (clientX, clientY) -->
+      <svg class="dash-brush-svg" viewBox="0 0 36 36" width="34" height="34" fill="none" aria-hidden="true">
+        <path d="M1,1 C5,2 9,6 10,10 C6,9 2,5 1,1 Z" fill="var(--primary)" stroke="var(--text)" stroke-width="1.2" stroke-linejoin="round" />
+        <path d="M9,9 L13,13 L11,15 L7,11 Z" fill="#C9C1B6" stroke="var(--text)" stroke-width="1.1" />
+        <path d="M12,12 L33,31 C34.5,32.4 32.4,34.5 31,33 L12,14 Z" fill="var(--text)" stroke="var(--bg)" stroke-width="0.9" />
+      </svg>
     `;
     document.body.appendChild(root);
     document.body.classList.add("dash-has-cursor");
 
     const shell = root.querySelector(".dash-cursor-shell");
+    const brushSvg = root.querySelector(".dash-brush-svg");
     const drops = Array.from(root.querySelectorAll(".dash-drop"));
     const trail = drops.map(() => ({ x: -200, y: -200 }));
     let tx = -200, ty = -200, cx = -200, cy = -200, visible = false;
@@ -312,7 +241,8 @@
       tx = e.clientX; ty = e.clientY;
       if (!visible) { visible = true; cx = tx; cy = ty; root.classList.add("is-visible"); }
       const el = document.elementFromPoint(tx, ty);
-      if (el && el.closest(textSel)) root.dataset.state = "text";
+      if (document.documentElement.getAttribute("data-pt-brush") === "1" || (el && el.closest("#greeting-heading"))) root.dataset.state = "brush";
+      else if (el && el.closest(textSel)) root.dataset.state = "text";
       else if (el && el.closest(precisionSel)) root.dataset.state = "precision";
       else if (el && el.closest(magnetSel)) root.dataset.state = "magnet";
       else root.dataset.state = "default";
@@ -325,6 +255,10 @@
       cx += (tx - cx) * 0.24;
       cy += (ty - cy) * 0.24;
       shell.style.transform = `translate3d(${cx.toFixed(1)}px, ${cy.toFixed(1)}px, 0) translate(-50%, -50%)`;
+      // Exact pixel-zero anchor: Painter's Brush bristle tip sits at (tx, ty) = (clientX, clientY) with ZERO offset!
+      if (brushSvg) {
+        brushSvg.style.transform = `translate3d(${tx.toFixed(1)}px, ${ty.toFixed(1)}px, 0)`;
+      }
       let lx = cx, ly = cy;
       for (let i = 0; i < trail.length; i++) {
         trail[i].x += (lx - trail[i].x) * (0.28 - i * 0.05);
@@ -409,10 +343,10 @@
         const dx = cx - e.clientX;
         const dy = cy - e.clientY;
         const dist = Math.hypot(dx, dy);
-        if (dist < 64 && dist > 0.1) {
-          const force = (1 - dist / 64) * 6;
+        if (dist < 52 && dist > 0.1) {
+          const force = (1 - dist / 52) * 3.8;
           ch.style.transition = "transform 90ms ease-out";
-          ch.style.transform = `translate3d(${((dx / dist) * force).toFixed(1)}px, ${((dy / dist) * force - 1.5).toFixed(1)}px, 0)`;
+          ch.style.transform = `translate3d(${((dx / dist) * force).toFixed(1)}px, ${((dy / dist) * force - 1.2).toFixed(1)}px, 0)`;
         } else {
           ch.style.transition = "transform 340ms cubic-bezier(0.34, 1.56, 0.64, 1)";
           ch.style.transform = "translate3d(0, 0, 0)";
@@ -586,11 +520,103 @@
   }
 
   /* ------------------------------------------------------------
+     7b. MARK 3 CURSOR-TRACKING WARM SHEEN ON BENTO CARDS & NAV ISLANDS
+     ------------------------------------------------------------ */
+  function initCardPointerSheen() {
+    document.addEventListener("pointermove", (e) => {
+      const card = e.target.closest ? e.target.closest(".bento-card, .heatmap-card") : null;
+      if (card) {
+        const r = card.getBoundingClientRect();
+        card.style.setProperty("--mx", `${(e.clientX - r.left).toFixed(0)}px`);
+        card.style.setProperty("--my", `${(e.clientY - r.top).toFixed(0)}px`);
+      }
+      const island = e.target.closest ? e.target.closest(".nav-island-center, .nav-island-utility, .footer-island-links, .footer-island-return") : null;
+      if (island) {
+        const r = island.getBoundingClientRect();
+        island.style.setProperty("--nav-mx", `${(e.clientX - r.left).toFixed(0)}px`);
+        island.style.setProperty("--nav-my", `${(e.clientY - r.top).toFixed(0)}px`);
+      }
+    }, { passive: true });
+  }
+
+  /* ------------------------------------------------------------
+     7c. SCROLL-DRIVEN SIDEWAYS TEXT, SECTION REVEALS & BACK TO TOP
+     ------------------------------------------------------------ */
+  function initScrollChoreography() {
+    const topBtn = document.getElementById("footer-back-top");
+    const scrollPctEl = document.getElementById("footer-scroll-pct");
+    if (topBtn) {
+      topBtn.addEventListener("click", () => {
+        if (window.__PT_DASH_LENIS__ && typeof window.__PT_DASH_LENIS__.scrollTo === "function") {
+          window.__PT_DASH_LENIS__.scrollTo(0, { duration: 0.9 });
+        } else {
+          window.scrollTo({ top: 0, behavior: "smooth" });
+        }
+      });
+    }
+
+    const updateScrollPct = () => {
+      if (!scrollPctEl) return;
+      const max = Math.max(1, document.documentElement.scrollHeight - window.innerHeight);
+      const pct = Math.min(100, Math.max(0, Math.round(((window.scrollY || 0) / max) * 100)));
+      scrollPctEl.textContent = `${pct}%`;
+    };
+    window.addEventListener("scroll", updateScrollPct, { passive: true });
+    window.addEventListener("resize", updateScrollPct, { passive: true });
+    setTimeout(updateScrollPct, 120);
+
+    if (prefersReduced) return;
+
+    const bands = Array.from(document.querySelectorAll(".dash-sideways-band"));
+    const updateSideways = () => {
+      const sy = window.scrollY || 0;
+      for (const band of bands) {
+        const dir = Number(band.getAttribute("data-sw-dir") || "1");
+        const track = band.querySelector(".dash-sideways-track");
+        if (!track) continue;
+        const shift = ((sy * 0.16 * dir) % 180) - (dir > 0 ? 90 : -90);
+        track.style.transform = `translate3d(${shift.toFixed(1)}px, 0, 0)`;
+      }
+    };
+    window.addEventListener("scroll", updateSideways, { passive: true });
+    updateSideways();
+
+    const sections = Array.from(document.querySelectorAll(".dash-scroll-section"));
+    if ("IntersectionObserver" in window) {
+      const io = new IntersectionObserver(
+        (entries) => {
+          entries.forEach((entry) => {
+            if (entry.isIntersecting) {
+              entry.target.classList.add("is-in-view");
+              io.unobserve(entry.target);
+            }
+          });
+        },
+        { threshold: 0.08, rootMargin: "0px 0px -30px 0px" }
+      );
+      sections.forEach((s) => io.observe(s));
+    } else {
+      sections.forEach((s) => s.classList.add("is-in-view"));
+    }
+
+    // Wire GSAP ScrollTrigger if CDN loaded cleanly
+    setTimeout(() => {
+      if (window.gsap && window.ScrollTrigger) {
+        try {
+          window.gsap.registerPlugin(window.ScrollTrigger);
+          if (window.__PT_DASH_LENIS__ && typeof window.__PT_DASH_LENIS__.on === "function") {
+            window.__PT_DASH_LENIS__.on("scroll", window.ScrollTrigger.update);
+          }
+        } catch (_) {}
+      }
+    }, 280);
+  }
+
+  /* ------------------------------------------------------------
      8. BOOT + TRIGGER 5-BEAT POST-LOGIN INTRO ONCE
      ------------------------------------------------------------ */
   document.addEventListener("DOMContentLoaded", () => {
     initHeaderThemeButton();
-    initInteractiveDotGrid();
     initDashAtmosphere();
     initDashLiquidCursor();
     initSlidingTabPill();
@@ -598,6 +624,8 @@
     initKpiCountUp();
     initHeatmapTooltipAndRipple();
     initDashLenis();
+    initCardPointerSheen();
+    initScrollChoreography();
 
     // v4-intro.js auto-starts immediately on Frame 0 when html.pt-intro-lock is active.
     if (!window.PulseTrackIntro || !window.PulseTrackIntro.shouldPlay()) {

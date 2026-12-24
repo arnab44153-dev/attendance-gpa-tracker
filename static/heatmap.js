@@ -135,15 +135,55 @@ async function renderHeatmapSection() {
   }
 
   container.innerHTML = `
-    <div class="heatmap-header">
+    <div class="heatmap-header heatmap-header-compact">
       <div>
+        <span class="bento-eyebrow">04 / Consistency</span>
         <h2 class="heatmap-title">90-Day Academic Consistency</h2>
         <p class="heatmap-subtitle">Last ${summary.total_days || 90} days &middot; Attended classes and completed assignments</p>
       </div>
-      <div class="heatmap-kpis">
+    </div>
+
+    <div class="heatmap-showcase-body">
+      <div class="heatmap-grid-col">
+        <div class="heatmap-scroll">
+          <div class="heatmap-board heatmap-board-lg">
+            <div class="hm-weekdays" aria-hidden="true">
+              <span>Mon</span>
+              <span></span>
+              <span>Wed</span>
+              <span></span>
+              <span>Fri</span>
+              <span></span>
+              <span>Sun</span>
+            </div>
+            <div class="hm-grid-wrap">
+              <div class="hm-months hm-months-lg" style="--hm-cols: ${totalCols};">
+                ${monthsHtml}
+              </div>
+              <div class="heatmap-grid heatmap-grid-lg" id="heatmap-grid" style="--hm-cols: ${totalCols};">
+                ${cellsHtml}
+              </div>
+            </div>
+          </div>
+        </div>
+        <div class="heatmap-footer">
+          <span class="heatmap-detail" id="heatmap-detail">Hover, focus, or tap any square to inspect activity.</span>
+          <div class="heatmap-legend" aria-label="Activity intensity legend">
+            <span>Less</span>
+            <span class="hm-cell level-0" aria-hidden="true"></span>
+            <span class="hm-cell level-1" aria-hidden="true"></span>
+            <span class="hm-cell level-2" aria-hidden="true"></span>
+            <span class="hm-cell level-3" aria-hidden="true"></span>
+            <span class="hm-cell level-4" aria-hidden="true"></span>
+            <span>More</span>
+          </div>
+        </div>
+      </div>
+
+      <aside class="heatmap-kpis-rail" aria-label="Consistency summary">
         <div class="hm-kpi">
           <span class="hm-kpi-val">${summary.current_streak ?? 0}d</span>
-          <span class="hm-kpi-lbl">Streak</span>
+          <span class="hm-kpi-lbl">Current Streak</span>
         </div>
         <div class="hm-kpi">
           <span class="hm-kpi-val">${summary.active_days ?? 0}/${summary.total_days ?? 90}</span>
@@ -153,42 +193,7 @@ async function renderHeatmapSection() {
           <span class="hm-kpi-val">${summary.total_attended ?? 0} &middot; ${summary.total_assignments_done ?? 0}</span>
           <span class="hm-kpi-lbl">Classes &middot; Tasks</span>
         </div>
-      </div>
-    </div>
-
-    <div class="heatmap-scroll">
-      <div class="heatmap-board">
-        <div class="hm-weekdays" aria-hidden="true">
-          <span>Mon</span>
-          <span></span>
-          <span>Wed</span>
-          <span></span>
-          <span>Fri</span>
-          <span></span>
-          <span>Sun</span>
-        </div>
-        <div class="hm-grid-wrap">
-          <div class="hm-months" style="grid-template-columns: repeat(${totalCols}, 14px);">
-            ${monthsHtml}
-          </div>
-          <div class="heatmap-grid" id="heatmap-grid">
-            ${cellsHtml}
-          </div>
-        </div>
-      </div>
-    </div>
-
-    <div class="heatmap-footer">
-      <span class="heatmap-detail" id="heatmap-detail">Hover, focus, or tap any square to inspect activity.</span>
-      <div class="heatmap-legend" aria-label="Activity intensity legend">
-        <span>Less</span>
-        <span class="hm-cell level-0" aria-hidden="true"></span>
-        <span class="hm-cell level-1" aria-hidden="true"></span>
-        <span class="hm-cell level-2" aria-hidden="true"></span>
-        <span class="hm-cell level-3" aria-hidden="true"></span>
-        <span class="hm-cell level-4" aria-hidden="true"></span>
-        <span>More</span>
-      </div>
+      </aside>
     </div>
   `;
 

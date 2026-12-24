@@ -6,6 +6,16 @@
   <title>Developer Details — PulseTrack v4.0</title>
   <link rel="icon" type="image/svg+xml" href="/static/assets/logo_kit/favicon.svg" />
   <link rel="stylesheet" href="/static/fonts.css" />
+  <link rel="stylesheet" href="/static/pulse-lab.css" />
+  <script>
+    (function () {
+      try {
+        var t = localStorage.getItem("pulsetrack_theme");
+        if (t !== "light" && t !== "dark") t = "dark";
+        document.documentElement.setAttribute("data-theme", t);
+      } catch (_) {}
+    })();
+  </script>
   <style>
     @font-face {
       font-family: "Unibody 8";
@@ -16,14 +26,39 @@
     }
 
     :root {
-      --cream: #FBF7F2;
-      --paper: #F4EDE4;
-      --sage: #6F8A70;
-      --sage-soft: #E8EFE7;
-      --clay: #C47F5E;
-      --ink: #2B2623;
-      --ink-soft: #5A514A;
-      --line: #E0D5C8;
+      --bg: #181513;
+      --surface: #241F1C;
+      --surface-2: #2E2824;
+      --border: #3A332D;
+      --border-strong: #4D443C;
+      --ink: #EDE8E0;
+      --ink-soft: #A69D91;
+      --sage: #7BC09D;
+      --sage-soft: rgba(123, 192, 157, 0.14);
+      --sage-line: rgba(123, 192, 157, 0.36);
+      --clay: #E5A95C;
+      --accent-2: #E07A5F;
+      --glow-a: rgba(229, 169, 92, 0.12);
+      --glow-b: rgba(123, 192, 157, 0.1);
+      --card-shadow: 0 24px 64px rgba(0, 0, 0, 0.42);
+    }
+
+    [data-theme="light"] {
+      --bg: #F3ECE1;
+      --surface: #FAF6EF;
+      --surface-2: #EAE1D3;
+      --border: #DDD2C2;
+      --border-strong: #C9BAAA;
+      --ink: #241F1C;
+      --ink-soft: #5A4F46;
+      --sage: #4D8B6F;
+      --sage-soft: rgba(77, 139, 111, 0.12);
+      --sage-line: rgba(77, 139, 111, 0.3);
+      --clay: #D96B43;
+      --accent-2: #C95344;
+      --glow-a: rgba(169, 187, 168, 0.24);
+      --glow-b: rgba(212, 154, 122, 0.2);
+      --card-shadow: 0 20px 60px rgba(36, 31, 28, 0.08);
     }
 
     * { box-sizing: border-box; margin: 0; padding: 0; }
@@ -31,15 +66,16 @@
     body {
       min-height: 100vh;
       background:
-        radial-gradient(ellipse at 18% 12%, rgba(169, 187, 168, 0.22), transparent 52%),
-        radial-gradient(ellipse at 85% 88%, rgba(212, 154, 122, 0.2), transparent 48%),
-        var(--cream);
+        radial-gradient(ellipse at 18% 12%, var(--glow-a), transparent 52%),
+        radial-gradient(ellipse at 85% 88%, var(--glow-b), transparent 48%),
+        var(--bg);
       color: var(--ink);
       font-family: "Rajdhani", "Inter", sans-serif;
       font-weight: 500;
       display: flex;
       flex-direction: column;
       line-height: 1.55;
+      transition: background-color 260ms ease, color 260ms ease;
     }
 
     .dev-header {
@@ -51,6 +87,12 @@
       justify-content: space-between;
       align-items: center;
       gap: 16px;
+    }
+
+    .dev-header-actions {
+      display: flex;
+      align-items: center;
+      gap: 10px;
     }
 
     .dev-brand {
@@ -72,25 +114,44 @@
       letter-spacing: 0.04em;
     }
 
+    .dev-theme-btn {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      width: 38px;
+      height: 38px;
+      border-radius: 999px;
+      border: 1px solid var(--border-strong);
+      background: var(--surface);
+      color: var(--ink);
+      cursor: pointer;
+      transition: transform 160ms ease, border-color 160ms ease;
+    }
+    .dev-theme-btn:hover {
+      border-color: var(--clay);
+      transform: translateY(-1px);
+    }
+    [data-theme="dark"] .icon-moon { display: none; }
+    [data-theme="light"] .icon-sun { display: none; }
+
     .back-link {
       display: inline-flex;
       align-items: center;
       gap: 8px;
       padding: 8px 16px;
       border-radius: 999px;
-      border: 1px solid var(--line);
-      background: rgba(255, 255, 255, 0.72);
+      border: 1px solid var(--border-strong);
+      background: var(--surface);
       color: var(--ink);
       text-decoration: none;
       font-family: "Exo 2", sans-serif;
       font-size: 14px;
       font-weight: 600;
-      transition: transform 180ms ease, border-color 180ms ease, background 180ms ease;
+      transition: transform 180ms ease, border-color 180ms ease;
     }
 
     .back-link:hover {
       border-color: var(--clay);
-      background: #FFFFFF;
       transform: translateX(-2px);
     }
 
@@ -103,11 +164,12 @@
     }
 
     .dev-card {
-      background: rgba(255, 255, 255, 0.78);
-      border: 1px solid var(--line);
+      background: var(--surface);
+      border: 1px solid var(--border-strong);
+      border-top: 2.5px solid var(--clay);
       border-radius: 24px;
       padding: 40px 38px;
-      box-shadow: 0 20px 60px rgba(43, 38, 35, 0.07);
+      box-shadow: var(--card-shadow);
       display: flex;
       flex-direction: column;
       gap: 28px;
@@ -120,7 +182,7 @@
       text-transform: uppercase;
       color: var(--sage);
       background: var(--sage-soft);
-      border: 1px solid rgba(111, 138, 112, 0.28);
+      border: 1px solid var(--sage-line);
       padding: 5px 12px;
       border-radius: 999px;
       width: fit-content;
@@ -149,8 +211,8 @@
     .dev-tile {
       padding: 18px;
       border-radius: 16px;
-      background: var(--paper);
-      border: 1px solid var(--line);
+      background: var(--surface-2);
+      border: 1px solid var(--border);
       display: flex;
       flex-direction: column;
       gap: 6px;
@@ -172,7 +234,7 @@
     }
 
     .dev-note {
-      border-top: 1px dashed var(--line);
+      border-top: 1px dashed var(--border-strong);
       padding-top: 18px;
       font-size: 15px;
       color: var(--ink-soft);
@@ -201,24 +263,25 @@
       text-decoration: none;
       border: 1px solid var(--ink);
       background: var(--ink);
-      color: var(--cream);
-      transition: transform 160ms ease, background 160ms ease;
+      color: var(--bg);
+      transition: transform 160ms ease, background 160ms ease, border-color 160ms ease;
     }
 
     .dev-btn:hover {
       background: var(--clay);
       border-color: var(--clay);
+      color: #181513;
       transform: translateY(-1px);
     }
 
     .dev-btn-ghost {
       background: transparent;
       color: var(--ink);
-      border-color: var(--line);
+      border-color: var(--border-strong);
     }
 
     .dev-btn-ghost:hover {
-      background: #FFFFFF;
+      background: var(--surface-2);
       border-color: var(--ink);
       color: var(--ink);
     }
@@ -246,11 +309,22 @@
 </head>
 <body>
   <header class="dev-header">
-    <a class="dev-brand" href="/login">
+    <a class="dev-brand" href="/login" aria-label="PulseTrack — Click to launch Pulse Lab">
       <img src="/static/assets/logo_kit/pulse-core-mark-transparent.svg" alt="PulseTrack mark" />
       <span class="dev-brand-name">PULSETRACK</span>
     </a>
-    <a class="back-link" href="/login">&larr; Back to Desk</a>
+    <div class="dev-header-actions">
+      <button type="button" class="dev-theme-btn" id="dev-theme-toggle" aria-label="Toggle Light and Dark Mode" title="Switch Light / Dark Mode">
+        <svg class="icon-moon" viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+          <path d="M21 12.79A9 9 0 1 1 11.21 3 7 7 0 0 0 21 12.79z"/>
+        </svg>
+        <svg class="icon-sun" viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+          <circle cx="12" cy="12" r="4"/>
+          <path d="M12 2v2M12 20v2M4.93 4.93l1.41 1.41M17.66 17.66l1.41 1.41M2 12h2M20 12h2M6.34 17.66l-1.41 1.41M19.07 4.93l-1.41 1.41"/>
+        </svg>
+      </button>
+      <a class="back-link" href="/login">&larr; Back to Desk</a>
+    </div>
   </header>
 
   <main class="dev-main">
@@ -283,7 +357,7 @@
       </div>
 
       <div class="dev-note">
-        <span>This Developer Details page is ready for your custom bio, portfolio links, and project highlights.</span>
+        <span>Tip: Click the PulseTrack logo in the header to unlock the secret <strong>Pulse Lab</strong> arcade.</span>
         <div class="dev-actions">
           <a class="dev-btn" href="https://github.com/arnab44153-dev/attendance-gpa-tracker" target="_blank" rel="noopener noreferrer">GitHub Repository</a>
           <a class="dev-btn dev-btn-ghost" href="/login">&larr; Back</a>
@@ -296,5 +370,18 @@
     <span>&copy; 2026 PulseTrack &middot; Version 4.0</span>
     <span>Created by Arnab Mahato</span>
   </footer>
+  <script>
+    (function () {
+      var btn = document.getElementById("dev-theme-toggle");
+      if (!btn) return;
+      btn.addEventListener("click", function () {
+        var cur = document.documentElement.getAttribute("data-theme") === "light" ? "light" : "dark";
+        var next = cur === "dark" ? "light" : "dark";
+        document.documentElement.setAttribute("data-theme", next);
+        try { localStorage.setItem("pulsetrack_theme", next); } catch (_) {}
+      });
+    })();
+  </script>
+  <script src="/static/pulse-lab.js" defer></script>
 </body>
 </html>

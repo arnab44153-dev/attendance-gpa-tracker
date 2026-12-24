@@ -203,6 +203,9 @@ async function renderAssignmentsView() {
 
     updateNavPendingBadge(alerts.pending);
     renderTodayAssignmentsCard(cachedAssignments, alerts);
+    if (window.PulseTrackNotifications && typeof window.PulseTrackNotifications.syncAssignments === "function") {
+      window.PulseTrackNotifications.syncAssignments(cachedAssignments);
+    }
 
     if (!container) return;
 

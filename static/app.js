@@ -814,6 +814,17 @@ async function quickLog(
     });
     const dateNote = logDate !== getLocalIsoDate() ? ` for ${logDate}` : "";
     showToast(`Marked ${status} (${weight}x)${dateNote}`);
+    const subjObj = (cachedSubjects || []).find((x) => x.id === subjectId);
+    window.dispatchEvent(new CustomEvent("pulsetrack:attendance-logged", {
+      detail: {
+        subjectId,
+        subjectName: subjObj ? subjObj.name : "Class",
+        status,
+        weight,
+        logDate,
+        originEl: triggerBtn || null,
+      },
+    }));
     await refreshAll();
   } catch (err) {
     showToast(err.message, "error");

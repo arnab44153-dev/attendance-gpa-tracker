@@ -1,125 +1,100 @@
-# PulseTrack v3.2 — Student Attendance & Productivity Tracker
+# PulseTrack v4.0 — Student Attendance & Productivity Workspace
 
-PulseTrack is a full-stack student productivity dashboard for subject-centric attendance tracking, smart class timetables, assignment management, and academic consistency streaks.
+PulseTrack is a full-stack, editorial-styled student productivity platform for subject-centric attendance tracking, smart timetables, assignment workflows, daily consistency streaks, and calm visual craft.
 
 ## Live Demo
 
 **Website:** https://attendance-gpa-tracker.onrender.com
 
-## Features
+## Highlights in v4.0
 
-- **Google Sign-In:** Sign in with a Google account to keep your own academic data isolated.
-- **Subject-Centric Attendance:** Track attendance percentages, attended/missed/total classes, target thresholds, and buffer recommendations for every subject independently.
-- **Today Dashboard:** View per-subject attendance status, daily summary (Classes Today & Day Streak), chronological timeline, upcoming deadlines, and 90-day consistency heatmap.
-- **Smart Timetable (Day & Weekly Views):** Switch cleanly between a single-day schedule view (Mon–Sun) and a full 7-day weekly overview, with live class countdowns and free-period indicators.
-- **Holiday & Cancelled Class Marker:** Mark full days as holidays or cancel individual classes without affecting attendance percentages.
-- **Undo & Attendance History:** Reverse an attendance entry for a selected date or inspect and edit past attendance logs per subject.
-- **Assignment Manager:** Add, edit, complete, filter, and delete assignments with due dates, subject links, priority levels, weightage, sub-task checklists, and deadline alerts.
-- **Academic Consistency Heatmap:** Review 90-day attendance and completed-assignment activity, active days, and streaks.
-- **Dual Matte Themes:** Espresso & Sand (Dark default) and Nordic Mist (Light), saved in browser storage.
-- **Data Export:** Download attendance and academic records as CSV or JSON.
-- **Profile Management:** Manage student academic details (college, department, current semester, roll number).
+- **Interactive Study-Desk Landing (`/login`):** Logo cutout pre-loader, full-bleed interactive illustrated study desk (16 responsive objects including grounded table lamp lighting, paper aeroplane in wind, laptop zoom-in to Developer Details), Liquid Cursor Reveal, Letter Dodge headline, GSAP Flip scroll choreography, sideways kinetic typography, and radial Light/Dark Mode Wipe.
+- **Post-Login Expanding Hero Reveal:** Zero-flash expanding frame opening with the Pulse Core mark, connected **Italianno** calligraphic handwriting welcome (`Welcome, [First Name]`) with royal-blue stroke lead, color-wave sweep & flourish, gravity ink drop, curved arc to the profile avatar, and radial ink bloom into the dashboard.
+- **Editorial Daily Folio Dashboard (`/dashboard`):**
+  - Tri-Island floating auto-hide navbar with live clock, 7-day **Notification Center** (swipe-left actions & hold-to-delete crimson flood), inline radial Theme Wipe toggle, and **Slide-to-Logout** profile avatar gesture.
+  - Above-the-fold Masthead + Momentum Ledger (Living Streak Fire + Classes Today), open `01 / Daily Sheet` planner, 50/50 `02 / Standing` & `03 / Deadlines` showcase, and full-width `04 / Consistency` 90-day heatmap.
+  - Architectural grid-line studio backdrop with 3-depth parallax dust particles, Painter's Brush greeting cursor, and slow zigzag Paper Aeroplane celebration with cursor-playable confetti pile.
+- **Secret Pulse Lab Arcade (Click the Logo on Any Page):** Hidden oscilloscope mini-game portal unlocked by clicking the PulseTrack logo on `/login`, `/dashboard`, or `/developer` — featuring **Heartbeat Sync** (P–Q–R–S–T rhythm), **Echo Ring** (contracting sonar rings & Harmonic Overdrive), and **Flatline Dodger** (live EKG pen pilot), complete with Web Audio synth sound and private `localStorage` personal bests.
+- **Core Student Features:**
+  - **Google Sign-In Only:** Isolated per-user data with signed HTTP-only cookies and zero demo accounts.
+  - **Subject-Centric Attendance:** Per-subject percentages, attended/missed/total counts, target thresholds, buffer guidance, undo by date, and full attendance history.
+  - **Smart Timetable (Day & Weekly Views):** Strict Day vs. 7-day Weekly overview with live class status, free periods, and Holiday / Cancelled Class markers.
+  - **Assignment Manager:** Due dates, subject links, priority levels, weightage %, sub-task checklists, and deadline alerts.
+  - **Profile & Settings Studio:** Centered hero card (show-only-if-available bio & academic strip), client-side cropped avatar upload modal, dual-theme console, and CSV/JSON exports.
+- **Dual Matte Themes:** **Espresso & Sand** (Dark default) and **Warm Parchment** (Light), synced cleanly across `/login`, `/dashboard`, `/developer`, and **Pulse Lab**.
 
 ## Tech Stack
 
 | Area | Technology |
 | --- | --- |
 | Backend | Python, FastAPI, Uvicorn |
-| Data validation | Pydantic |
-| Cloud database | PostgreSQL (when `DATABASE_URL` is configured) |
-| Local database fallback | SQLite |
-| PostgreSQL driver | Psycopg 3 |
-| Frontend | HTML5, CSS3, Vanilla JavaScript |
-| Authentication | Google Identity Services, signed session cookies |
+| Validation | Pydantic |
+| Cloud Database | PostgreSQL (via `DATABASE_URL`) |
+| Local Database | SQLite fallback |
+| PostgreSQL Driver | Psycopg 3 |
+| Frontend | HTML5, CSS3, Vanilla JS / ES Modules, Canvas 2D, Web Audio API |
+| Motion | GSAP (`ScrollTrigger`, `Flip`), Lenis, Vanta.js (`three@r134`) |
+| Auth | Google Identity Services + signed session cookies (`itsdangerous`) |
 | Hosting | Render |
 
 ## Project Structure
 
 ```text
 attendance-gpa-tracker/
-├── main.py                  # FastAPI application and core subject/attendance APIs
-├── auth_routes.py           # Google authentication and profile APIs
-├── db.py                    # SQLite/PostgreSQL connection handling, schema setup, and migrations
-├── services.py              # Shared attendance calculations and data helpers
-├── timetable_routes.py      # Smart timetable and today's-class APIs
-├── assignment_routes.py     # Assignment CRUD, sub-tasks, and deadline status APIs
-├── heatmap_routes.py        # Academic activity heatmap and streak calculations
-├── exception_routes.py      # Holiday and cancelled-class exception APIs
+├── main.py                  # FastAPI app, routes, subjects & attendance APIs
+├── auth_routes.py           # Google Sign-In, session cookies & profile APIs
+├── db.py                    # Dual SQLite/PostgreSQL schema & idempotent migrations
+├── services.py              # Shared attendance calculations & helpers
+├── timetable_routes.py      # Smart timetable & today's-class APIs
+├── assignment_routes.py     # Assignment CRUD, sub-tasks & deadline APIs
+├── heatmap_routes.py        # 90-day consistency heatmap & streak APIs
+├── exception_routes.py      # Holiday & cancelled-class exception APIs
 ├── extra_routes.py          # CSV/JSON export APIs
-├── requirements.txt         # Python dependencies
-├── .env.example             # Example local environment configuration
 ├── tests/
-│   └── test_pulsetrack.py   # API and regression tests
+│   └── test_pulsetrack.py   # 22 API, migration & frontend contract tests
 ├── static/
-│   ├── index.html            # Main dashboard
-│   ├── login.html            # Google Sign-In page
-│   ├── styles.css            # Dual-theme design system styles
-│   ├── fonts.css             # Local Unibody 8 Regular + Google Fonts setup
-│   ├── theme.js              # Theme toggle and desktop cursor ring
-│   ├── legal.js              # About, Terms, Privacy, and Contact modals
-│   ├── app.js                # Today dashboard and timetable interactions
-│   ├── subjects.js           # Subject-centric management & attendance history
-│   ├── assignments.js        # Assignment manager interactions
-│   ├── heatmap.js            # Academic consistency heatmap UI
-│   ├── exceptions.js         # Holiday & cancelled class controls
-│   └── profile.js            # Profile and export interactions
+│   ├── login.html           # Interactive v4.0 study-desk landing & Google Sign-In
+│   ├── index.html           # Authenticated v4.0 dashboard
+│   ├── developer.html       # Dual-theme Developer Details page
+│   ├── pulse-lab.css/.js    # Secret logo-click 3-game oscilloscope arcade
+│   ├── v4-landing.css/.js   # Landing orchestration & theme wipe
+│   ├── v4/                  # Modular 16-object desk, cursor & scroll choreography
+│   ├── dashboard/           # v4.0 dashboard CSS, intro, features & motion
+│   ├── fonts/               # Local Unibody 8 Regular & Priestacy fallback fonts
+│   ├── fonts.css            # Typography stack (Unibody 8, Italianno, Orbitron, Rajdhani)
+│   └── app.js, subjects.js, assignments.js, heatmap.js, exceptions.js, profile.js, legal.js, theme.js
+├── requirements.txt
 └── README.md
 ```
 
 ## Run Locally
 
-### 1. Clone the repository
-
 ```bash
 git clone https://github.com/arnab44153-dev/attendance-gpa-tracker.git
 cd attendance-gpa-tracker
-```
-
-### 2. Create and activate a virtual environment
-
-**Windows (PowerShell):**
-
-```powershell
 python -m venv .venv
-.\.venv\Scripts\Activate.ps1
-```
-
-**macOS / Linux:**
-
-```bash
-python3 -m venv .venv
-source .venv/bin/activate
-```
-
-### 3. Install dependencies
-
-```bash
+# Windows PowerShell: .\.venv\Scripts\Activate.ps1
+# macOS / Linux:      source .venv/bin/activate
 pip install -r requirements.txt
 ```
 
-### 4. Configure environment variables
-
-Copy `.env.example` to `.env` and set the values for your environment.
+Copy `.env.example` to `.env` and configure:
 
 | Variable | Required? | Description |
 | --- | --- | --- |
-| `SESSION_SECRET` | Yes in production | Random secret used to sign session cookies. Use a strong random value of at least 32 characters. |
-| `GOOGLE_CLIENT_ID` | Optional locally | Google OAuth client ID. Required to enable Google Sign-In. |
-| `DATABASE_URL` | Optional locally; recommended in production | PostgreSQL connection URL. If omitted, the app uses its local SQLite database. |
+| `SESSION_SECRET` | Yes in production | Strong random secret (≥ 32 chars) used to sign session cookies. |
+| `GOOGLE_CLIENT_ID` | Optional locally | Google OAuth client ID for Google Sign-In. |
+| `DATABASE_URL` | Optional locally; recommended in production | PostgreSQL connection string (uses SQLite if unset). |
 
-**Security:** Never commit your real `.env` file, session secret, OAuth credentials, or database URL. The `.env` file is ignored by Git. On Render, configure secrets in the service's Environment settings. Production startup rejects a missing or weak `SESSION_SECRET`.
-
-### 5. Start the application
+Start the server:
 
 ```bash
 uvicorn main:app --reload
 ```
 
-Open http://127.0.0.1:8000 in your browser.
+Open `http://127.0.0.1:8000`.
 
 ## Run Tests
-
-Run the API and regression test suite from the repository root:
 
 ```bash
 python -m unittest discover -s tests -v
@@ -127,6 +102,4 @@ python -m unittest discover -s tests -v
 
 ## Author
 
-**Arnab Mahato**
-
-GitHub: [@arnab44153-dev](https://github.com/arnab44153-dev)
+**Arnab Mahato** — [@arnab44153-dev](https://github.com/arnab44153-dev)
