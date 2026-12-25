@@ -63,6 +63,7 @@
   };
 
   function initCustomCursor() {
+    if (window.PulseTrackStudioCursor) return;
     const supportsFinePointer =
       window.matchMedia &&
       window.matchMedia("(hover: hover) and (pointer: fine)").matches;

@@ -717,7 +717,8 @@
 /* Hide landing/dashboard custom cursors cleanly while playing Pulse Lab */
 body.is-pulse-lab-open .v4-cursor,
 body.is-pulse-lab-open .dash-cursor,
-body.is-pulse-lab-open .dash-brush-cursor {
+body.is-pulse-lab-open .dash-brush-cursor,
+body.is-pulse-lab-open .pt-studio-cursor {
   opacity: 0 !important;
   visibility: hidden !important;
   pointer-events: none !important;

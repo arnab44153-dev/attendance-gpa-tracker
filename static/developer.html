@@ -6,6 +6,7 @@
   <title>Developer Details — PulseTrack v4.0</title>
   <link rel="icon" type="image/svg+xml" href="/static/assets/logo_kit/favicon.svg" />
   <link rel="stylesheet" href="/static/fonts.css" />
+  <link rel="stylesheet" href="/static/cursor/studio-cursor.css" />
   <link rel="stylesheet" href="/static/pulse-lab.css" />
   <script>
     (function () {
@@ -370,16 +371,22 @@
     <span>&copy; 2026 PulseTrack &middot; Version 4.0</span>
     <span>Created by Arnab Mahato</span>
   </footer>
+  <script src="/static/cursor/studio-cursor.js"></script>
   <script>
     (function () {
       var btn = document.getElementById("dev-theme-toggle");
-      if (!btn) return;
-      btn.addEventListener("click", function () {
-        var cur = document.documentElement.getAttribute("data-theme") === "light" ? "light" : "dark";
-        var next = cur === "dark" ? "light" : "dark";
-        document.documentElement.setAttribute("data-theme", next);
-        try { localStorage.setItem("pulsetrack_theme", next); } catch (_) {}
-      });
+      if (btn) {
+        btn.addEventListener("click", function () {
+          var cur = document.documentElement.getAttribute("data-theme") === "light" ? "light" : "dark";
+          var next = cur === "dark" ? "light" : "dark";
+          document.documentElement.setAttribute("data-theme", next);
+          try { localStorage.setItem("pulsetrack_theme", next); } catch (_) {}
+          if (window.__PT_DEV_CURSOR__) window.__PT_DEV_CURSOR__.setTheme(next);
+        });
+      }
+      if (window.PulseTrackStudioCursor) {
+        window.__PT_DEV_CURSOR__ = new window.PulseTrackStudioCursor({ mode: "developer" }).init();
+      }
     })();
   </script>
   <script src="/static/pulse-lab.js" defer></script>

@@ -1,0 +1,412 @@
+/*
+  PulseTrack v4.0 — Atelier Ink & Drafting Studio Cursor
+  Cohesive token-driven cursor across /login, /, and /developer.
+  GPU-only transforms, zero full-viewport SVG blur filters, preserves &
+  elevates the tip-anchored Painter's Brush.
+*/
+
+:root {
+  --sc-ink: #241F1C;
+  --sc-ink-soft: rgba(36, 31, 28, 0.56);
+  --sc-surface: rgba(250, 246, 239, 0.88);
+  --sc-accent: #C47F5E;
+  --sc-accent-soft: rgba(196, 127, 94, 0.16);
+  --sc-gold: #D7AD75;
+  --sc-sage: #5E876C;
+  --sc-sage-soft: rgba(94, 135, 108, 0.18);
+  --sc-trail: rgba(196, 127, 94, 0.34);
+  --sc-trail-alt: rgba(94, 135, 108, 0.28);
+  --sc-ripple: rgba(196, 127, 94, 0.52);
+  --sc-shadow: rgba(28, 25, 23, 0.22);
+  --sc-ferrule-a: #E3D2B5;
+  --sc-ferrule-b: #A8926E;
+  --sc-handle-a: #3D3129;
+  --sc-handle-b: #211915;
+  --sc-ease-spring: cubic-bezier(0.34, 1.56, 0.64, 1);
+  --sc-ease-expo: cubic-bezier(0.16, 1, 0.3, 1);
+}
+
+:root[data-theme="dark"],
+body[data-active-mode="dark"],
+.pt-studio-cursor.is-on-dark {
+  --sc-ink: #EDE8E0;
+  --sc-ink-soft: rgba(237, 232, 224, 0.58);
+  --sc-surface: rgba(33, 29, 26, 0.88);
+  --sc-accent: #E5A95C;
+  --sc-accent-soft: rgba(229, 169, 92, 0.16);
+  --sc-gold: #E5A95C;
+  --sc-sage: #7BC09D;
+  --sc-sage-soft: rgba(123, 192, 157, 0.18);
+  --sc-trail: rgba(229, 169, 92, 0.36);
+  --sc-trail-alt: rgba(123, 192, 157, 0.28);
+  --sc-ripple: rgba(229, 169, 92, 0.58);
+  --sc-shadow: rgba(0, 0, 0, 0.42);
+  --sc-ferrule-a: #EFE0C4;
+  --sc-ferrule-b: #B29466;
+  --sc-handle-a: #6E4F3A;
+  --sc-handle-b: #2D2019;
+}
+
+/* Hide legacy cursors whenever Studio Cursor is active */
+body.pt-has-studio-cursor .pt-cursor-ring,
+body.pt-has-studio-cursor .v4-cursor,
+body.pt-has-studio-cursor .dash-cursor {
+  display: none !important;
+}
+
+/* Suppress OS pointer cleanly on fine-pointer desktops (zero duplicate cursors!) */
+@media (hover: hover) and (pointer: fine) {
+  body.pt-has-studio-cursor,
+  body.pt-has-studio-cursor a,
+  body.pt-has-studio-cursor button,
+  body.pt-has-studio-cursor summary,
+  body.pt-has-studio-cursor label[for],
+  body.pt-has-studio-cursor [role="tab"],
+  body.pt-has-studio-cursor [role="button"],
+  body.pt-has-studio-cursor [data-desk-obj],
+  body.pt-has-studio-cursor .hm-cell,
+  body.pt-has-studio-cursor .day-pill,
+  body.pt-has-studio-cursor .profile-pill,
+  body.pt-has-studio-cursor #hdr-profile-btn #hdr-avatar,
+  body.pt-has-studio-cursor #hdr-profile-btn.is-logout-dragging #hdr-avatar,
+  body.pt-has-studio-cursor .notif-row-front,
+  body.pt-has-studio-cursor #greeting-heading,
+  body.pt-has-studio-cursor input[type="text"],
+  body.pt-has-studio-cursor input[type="number"],
+  body.pt-has-studio-cursor input[type="date"],
+  body.pt-has-studio-cursor input[type="time"],
+  body.pt-has-studio-cursor input[type="search"],
+  body.pt-has-studio-cursor input[type="email"],
+  body.pt-has-studio-cursor input[type="password"],
+  body.pt-has-studio-cursor textarea,
+  body.pt-has-studio-cursor select {
+    cursor: none !important;
+  }
+}
+
+/* Root overlay */
+.pt-studio-cursor {
+  position: fixed;
+  inset: 0;
+  z-index: 950;
+  pointer-events: none;
+  opacity: 0;
+  transition: opacity 180ms ease;
+}
+
+.pt-studio-cursor.is-visible {
+  opacity: 1;
+}
+
+/* Canvas2D ink ribbon, watercolor brush dabs & radial click ripples */
+.pt-sc-canvas {
+  position: fixed;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  pointer-events: none;
+}
+
+/* Exact pixel-zero inner nib (zero spring lag for pinpoint accuracy) */
+.pt-sc-nib {
+  position: fixed;
+  top: 0;
+  left: 0;
+  width: 6px;
+  height: 6px;
+  border-radius: 999px;
+  background: var(--sc-accent);
+  box-shadow: 0 0 0 1.25px var(--sc-surface);
+  will-change: transform, opacity;
+  transition: opacity 150ms ease, background-color 220ms ease, scale 160ms var(--sc-ease-spring);
+}
+
+/* Spring-damped outer drafting reticle */
+.pt-sc-reticle {
+  position: fixed;
+  top: 0;
+  left: 0;
+  width: 30px;
+  height: 30px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  will-change: transform, opacity;
+  transition: opacity 150ms ease;
+}
+
+.pt-sc-ring {
+  position: absolute;
+  inset: 0;
+  border-radius: 999px;
+  border: 1.4px solid var(--sc-ink);
+  opacity: 0.72;
+  background: transparent;
+  transition:
+    transform 220ms var(--sc-ease-spring),
+    border-color 200ms ease,
+    background-color 200ms ease,
+    opacity 180ms ease,
+    border-radius 220ms var(--sc-ease-expo),
+    box-shadow 220ms ease;
+}
+
+/* Delicate architectural crosshair ticks (visible in default & precision modes) */
+.pt-sc-tick {
+  position: absolute;
+  background: var(--sc-ink-soft);
+  border-radius: 1px;
+  opacity: 0.4;
+  transition: opacity 180ms ease, transform 220ms var(--sc-ease-spring), background-color 200ms ease;
+}
+.pt-sc-tick-n, .pt-sc-tick-s { width: 1.25px; height: 4.5px; left: 50%; margin-left: -0.625px; }
+.pt-sc-tick-n { top: -3px; }
+.pt-sc-tick-s { bottom: -3px; }
+.pt-sc-tick-w, .pt-sc-tick-e { height: 1.25px; width: 4.5px; top: 50%; margin-top: -0.625px; }
+.pt-sc-tick-w { left: -3px; }
+.pt-sc-tick-e { right: -3px; }
+
+/* 4-corner architectural viewfinder brackets (morph in on magnet / interactive) */
+.pt-sc-bracket {
+  position: absolute;
+  width: 8px;
+  height: 8px;
+  border-color: var(--sc-accent);
+  border-style: solid;
+  border-width: 0;
+  opacity: 0;
+  transition:
+    opacity 180ms ease,
+    transform 240ms var(--sc-ease-spring),
+    border-color 200ms ease;
+}
+.pt-sc-bracket-tl { top: -5px; left: -5px; border-top-width: 1.7px; border-left-width: 1.7px; border-top-left-radius: 3px; transform: translate(4px, 4px); }
+.pt-sc-bracket-tr { top: -5px; right: -5px; border-top-width: 1.7px; border-right-width: 1.7px; border-top-right-radius: 3px; transform: translate(-4px, 4px); }
+.pt-sc-bracket-bl { bottom: -5px; left: -5px; border-bottom-width: 1.7px; border-left-width: 1.7px; border-bottom-left-radius: 3px; transform: translate(4px, -4px); }
+.pt-sc-bracket-br { bottom: -5px; right: -5px; border-bottom-width: 1.7px; border-right-width: 1.7px; border-bottom-right-radius: 3px; transform: translate(-4px, -4px); }
+
+/* Horizontal scrub chevrons (for grab / grabbing on #hdr-avatar & swipe rows) */
+.pt-sc-arrows {
+  position: absolute;
+  inset: 0;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding: 0 2px;
+  color: var(--sc-ink);
+  opacity: 0;
+  transform: scale(0.7);
+  transition: opacity 160ms ease, transform 220ms var(--sc-ease-spring);
+}
+
+/* Desk / context SVG icon slot (pen nib, open ledger, lens) */
+.pt-sc-icon {
+  position: relative;
+  z-index: 2;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  color: var(--sc-ink);
+  opacity: 0;
+  transform: scale(0.65);
+  transition: opacity 160ms ease, transform 220ms var(--sc-ease-spring);
+}
+
+/* Editorial serif I-beam (single clean cursor over text inputs) */
+.pt-sc-ibeam {
+  position: fixed;
+  top: 0;
+  left: 0;
+  width: 12px;
+  height: 22px;
+  margin-left: -6px;
+  margin-top: -11px;
+  opacity: 0;
+  pointer-events: none;
+  will-change: transform, opacity;
+  transition: opacity 140ms ease;
+}
+
+.pt-sc-ibeam-stem {
+  position: absolute;
+  left: 50%;
+  top: 2px;
+  bottom: 2px;
+  width: 1.8px;
+  margin-left: -0.9px;
+  border-radius: 1px;
+  background: var(--sc-accent);
+  box-shadow: 0 0 0 0.75px var(--sc-surface);
+}
+
+.pt-sc-ibeam::before,
+.pt-sc-ibeam::after {
+  content: "";
+  position: absolute;
+  left: 1px;
+  right: 1px;
+  height: 1.6px;
+  border-radius: 1px;
+  background: var(--sc-accent);
+}
+.pt-sc-ibeam::before { top: 1px; }
+.pt-sc-ibeam::after { bottom: 1px; }
+
+/* Upgraded Atelier Sable Painter's Brush SVG
+   viewBox="-2 -2 64 64" rendered at 64x64 => 1 SVG unit = 1 CSS px!
+   margin: -2px 0 0 -2px + transform-origin: 2px 2px anchors bristle tip (0,0)
+   at EXACT (clientX, clientY) even during velocity sway & click press! */
+.pt-sc-brush {
+  position: fixed;
+  top: 0;
+  left: 0;
+  width: 64px;
+  height: 64px;
+  margin: -2px 0 0 -2px;
+  transform-origin: 2px 2px;
+  pointer-events: none;
+  opacity: 0;
+  filter: drop-shadow(0 6px 12px var(--sc-shadow));
+  transition: opacity 130ms ease;
+  will-change: transform, opacity;
+  z-index: 955;
+}
+
+/* ============================================================
+   STATE MORPHS
+   ============================================================ */
+
+/* Magnet / Interactive: crisp 4-corner architectural bracket lock */
+.pt-studio-cursor[data-state="magnet"] .pt-sc-ring,
+.pt-studio-cursor[data-state="interactive"] .pt-sc-ring {
+  transform: scale(1.22);
+  border-color: var(--sc-accent);
+  background: var(--sc-accent-soft);
+  opacity: 0.92;
+}
+.pt-studio-cursor[data-state="magnet"] .pt-sc-tick,
+.pt-studio-cursor[data-state="interactive"] .pt-sc-tick {
+  opacity: 0;
+}
+.pt-studio-cursor[data-state="magnet"] .pt-sc-bracket,
+.pt-studio-cursor[data-state="interactive"] .pt-sc-bracket {
+  opacity: 1;
+  transform: translate(0, 0);
+}
+
+/* Precision (heatmap cells, progress tracks): tight sage crosshair */
+.pt-studio-cursor[data-state="precision"] .pt-sc-ring {
+  transform: scale(0.62);
+  border-color: var(--sc-sage);
+  background: var(--sc-sage-soft);
+  opacity: 0.95;
+}
+.pt-studio-cursor[data-state="precision"] .pt-sc-tick {
+  opacity: 0.95;
+  background: var(--sc-sage);
+}
+.pt-studio-cursor[data-state="precision"] .pt-sc-nib {
+  background: var(--sc-sage);
+  scale: 0.75;
+}
+
+/* Grab / Grabbing (slide-to-logout avatar & swipeable notifications) */
+.pt-studio-cursor[data-state="grab"] .pt-sc-ring,
+.pt-studio-cursor[data-state="grabbing"] .pt-sc-ring {
+  transform: scale(1.28);
+  border-color: var(--sc-gold);
+  background: var(--sc-surface);
+  opacity: 0.94;
+}
+.pt-studio-cursor[data-state="grabbing"] .pt-sc-ring {
+  transform: scale(1.06);
+  border-color: var(--sc-accent);
+  background: var(--sc-accent-soft);
+}
+.pt-studio-cursor[data-state="grab"] .pt-sc-arrows,
+.pt-studio-cursor[data-state="grabbing"] .pt-sc-arrows {
+  opacity: 1;
+  transform: scale(1);
+}
+.pt-studio-cursor[data-state="grabbing"] .pt-sc-arrows {
+  transform: scale(1.16);
+}
+.pt-studio-cursor[data-state="grab"] .pt-sc-tick,
+.pt-studio-cursor[data-state="grabbing"] .pt-sc-tick,
+.pt-studio-cursor[data-state="grab"] .pt-sc-nib,
+.pt-studio-cursor[data-state="grabbing"] .pt-sc-nib {
+  opacity: 0;
+}
+
+/* /login Desk Object Loupe States (pen, notebook, laptop) */
+.pt-studio-cursor[data-state="pen"] .pt-sc-ring,
+.pt-studio-cursor[data-state="notebook"] .pt-sc-ring,
+.pt-studio-cursor[data-state="laptop"] .pt-sc-ring {
+  transform: scale(1.38);
+  background: var(--sc-surface);
+  opacity: 0.98;
+  box-shadow: 0 8px 20px var(--sc-shadow);
+}
+.pt-studio-cursor[data-state="pen"] .pt-sc-ring { border-color: var(--sc-sage); }
+.pt-studio-cursor[data-state="notebook"] .pt-sc-ring { border-color: var(--sc-accent); }
+.pt-studio-cursor[data-state="laptop"] .pt-sc-ring { border-color: var(--sc-gold); }
+.pt-studio-cursor[data-state="pen"] .pt-sc-icon,
+.pt-studio-cursor[data-state="notebook"] .pt-sc-icon,
+.pt-studio-cursor[data-state="laptop"] .pt-sc-icon {
+  opacity: 1;
+  transform: scale(1);
+}
+.pt-studio-cursor[data-state="pen"] .pt-sc-tick,
+.pt-studio-cursor[data-state="notebook"] .pt-sc-tick,
+.pt-studio-cursor[data-state="laptop"] .pt-sc-tick,
+.pt-studio-cursor[data-state="pen"] .pt-sc-nib,
+.pt-studio-cursor[data-state="notebook"] .pt-sc-nib,
+.pt-studio-cursor[data-state="laptop"] .pt-sc-nib {
+  opacity: 0;
+}
+
+/* Text input editorial serif I-beam */
+.pt-studio-cursor[data-state="text"] .pt-sc-ibeam {
+  opacity: 1;
+}
+.pt-studio-cursor[data-state="text"] .pt-sc-reticle,
+.pt-studio-cursor[data-state="text"] .pt-sc-nib {
+  opacity: 0;
+}
+
+/* Atelier Sable Painter's Brush state (PRESERVED & UPGRADED!) */
+.pt-studio-cursor[data-state="brush"] .pt-sc-brush {
+  opacity: 1;
+}
+.pt-studio-cursor[data-state="brush"] .pt-sc-reticle,
+.pt-studio-cursor[data-state="brush"] .pt-sc-nib,
+.pt-studio-cursor[data-state="brush"] .pt-sc-ibeam {
+  opacity: 0;
+}
+
+/* Tactile press feedback */
+.pt-studio-cursor.is-pressed .pt-sc-ring {
+  transform: scale(0.76) !important;
+  border-color: var(--sc-accent);
+  background: var(--sc-accent-soft);
+}
+.pt-studio-cursor.is-pressed .pt-sc-nib {
+  scale: 1.45;
+}
+.pt-studio-cursor.is-pressed .pt-sc-bracket {
+  transform: translate(2px, 2px);
+}
+.pt-studio-cursor.is-pressed .pt-sc-bracket-tr { transform: translate(-2px, 2px); }
+.pt-studio-cursor.is-pressed .pt-sc-bracket-bl { transform: translate(2px, -2px); }
+.pt-studio-cursor.is-pressed .pt-sc-bracket-br { transform: translate(-2px, -2px); }
+
+/* Pulse Lab & Print handoff */
+body.is-pulse-lab-open .pt-studio-cursor {
+  opacity: 0 !important;
+  visibility: hidden !important;
+  pointer-events: none !important;
+}
+
+@media print {
+  .pt-studio-cursor { display: none !important; }
+}

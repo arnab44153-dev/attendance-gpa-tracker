@@ -573,27 +573,9 @@ body {
   }
 }
 
-/* Hide legacy v3.1 hollow ring cursor — replaced by full v4.0 Liquid Cursor */
-.pt-cursor-ring { display: none !important; }
-
-@media (hover: hover) and (pointer: fine) {
-  body.dash-has-cursor,
-  body.dash-has-cursor a,
-  body.dash-has-cursor button,
-  body.dash-has-cursor [role="tab"],
-  body.dash-has-cursor .hm-cell {
-    cursor: none !important;
-  }
-  body.dash-has-cursor input[type="text"],
-  body.dash-has-cursor input[type="number"],
-  body.dash-has-cursor input[type="date"],
-  body.dash-has-cursor input[type="search"],
-  body.dash-has-cursor input[type="email"],
-  body.dash-has-cursor textarea,
-  body.dash-has-cursor select {
-    cursor: text !important;
-  }
-}
+/* Hide legacy v3.1 hollow ring cursor — replaced by shared Atelier Studio Cursor */
+.pt-cursor-ring,
+.dash-cursor { display: none !important; }
 
 /* Legacy topnav overrides cleaned — handled by Tri-Island Navbar above */
 

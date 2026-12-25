@@ -191,84 +191,14 @@
   }
 
   /* ------------------------------------------------------------
-     3. FULL v4.0 LIQUID CURSOR REVEAL (With Input I-Beam!)
+     3. ATELIER INK & DRAFTING STUDIO CURSOR (With Painter's Brush!)
      ------------------------------------------------------------ */
   function initDashLiquidCursor() {
-    const fine = window.matchMedia && window.matchMedia("(hover: hover) and (pointer: fine)").matches;
-    if (!fine || prefersReduced) return;
-
-    const svgNS = "http://www.w3.org/2000/svg";
-    if (!document.getElementById("dash-liquid-svg")) {
-      const defs = document.createElementNS(svgNS, "svg");
-      defs.id = "dash-liquid-svg";
-      defs.setAttribute("aria-hidden", "true");
-      defs.style.cssText = "position:fixed;width:0;height:0;pointer-events:none;overflow:hidden;";
-      defs.innerHTML = `<defs><filter id="dash-liquid-goo"><feGaussianBlur in="SourceGraphic" stdDeviation="3.4" result="blur"/><feColorMatrix in="blur" mode="matrix" values="1 0 0 0 0 0 1 0 0 0 0 0 1 0 0 0 0 0 18 -7" result="goo"/><feComposite in="SourceGraphic" in2="goo" operator="atop"/></filter></defs>`;
-      document.body.appendChild(defs);
-    }
-
-    const root = document.createElement("div");
-    root.className = "dash-cursor";
-    root.setAttribute("aria-hidden", "true");
-    root.innerHTML = `
-      <div class="dash-goo-layer">
-        <span class="dash-drop dash-drop-0"></span>
-        <span class="dash-drop dash-drop-1"></span>
-        <span class="dash-drop dash-drop-2"></span>
-      </div>
-      <div class="dash-cursor-shell"><span class="dash-cursor-dot"></span></div>
-      <!-- Exact tip-anchored Painter's Brush SVG: bristle tip sits strictly at (0,0) = (clientX, clientY) -->
-      <svg class="dash-brush-svg" viewBox="0 0 36 36" width="34" height="34" fill="none" aria-hidden="true">
-        <path d="M1,1 C5,2 9,6 10,10 C6,9 2,5 1,1 Z" fill="var(--primary)" stroke="var(--text)" stroke-width="1.2" stroke-linejoin="round" />
-        <path d="M9,9 L13,13 L11,15 L7,11 Z" fill="#C9C1B6" stroke="var(--text)" stroke-width="1.1" />
-        <path d="M12,12 L33,31 C34.5,32.4 32.4,34.5 31,33 L12,14 Z" fill="var(--text)" stroke="var(--bg)" stroke-width="0.9" />
-      </svg>
-    `;
-    document.body.appendChild(root);
-    document.body.classList.add("dash-has-cursor");
-
-    const shell = root.querySelector(".dash-cursor-shell");
-    const brushSvg = root.querySelector(".dash-brush-svg");
-    const drops = Array.from(root.querySelectorAll(".dash-drop"));
-    const trail = drops.map(() => ({ x: -200, y: -200 }));
-    let tx = -200, ty = -200, cx = -200, cy = -200, visible = false;
-
-    const textSel = "input[type='text'], input[type='number'], input[type='date'], input[type='time'], input[type='search'], input[type='email'], textarea, select";
-    const precisionSel = ".hm-cell, .progress-track";
-    const magnetSel = "a, button, [role='tab'], .profile-pill, .day-pill, .chapter-tag, .date-pill";
-
-    document.addEventListener("mousemove", (e) => {
-      tx = e.clientX; ty = e.clientY;
-      if (!visible) { visible = true; cx = tx; cy = ty; root.classList.add("is-visible"); }
-      const el = document.elementFromPoint(tx, ty);
-      if (document.documentElement.getAttribute("data-pt-brush") === "1" || (el && el.closest("#greeting-heading"))) root.dataset.state = "brush";
-      else if (el && el.closest(textSel)) root.dataset.state = "text";
-      else if (el && el.closest(precisionSel)) root.dataset.state = "precision";
-      else if (el && el.closest(magnetSel)) root.dataset.state = "magnet";
-      else root.dataset.state = "default";
-    }, { passive: true });
-    document.addEventListener("mousedown", () => root.classList.add("is-pressed"), { passive: true });
-    document.addEventListener("mouseup", () => root.classList.remove("is-pressed"), { passive: true });
-    document.addEventListener("mouseleave", () => { visible = false; root.classList.remove("is-visible"); });
-
-    function loop() {
-      cx += (tx - cx) * 0.24;
-      cy += (ty - cy) * 0.24;
-      shell.style.transform = `translate3d(${cx.toFixed(1)}px, ${cy.toFixed(1)}px, 0) translate(-50%, -50%)`;
-      // Exact pixel-zero anchor: Painter's Brush bristle tip sits at (tx, ty) = (clientX, clientY) with ZERO offset!
-      if (brushSvg) {
-        brushSvg.style.transform = `translate3d(${tx.toFixed(1)}px, ${ty.toFixed(1)}px, 0)`;
-      }
-      let lx = cx, ly = cy;
-      for (let i = 0; i < trail.length; i++) {
-        trail[i].x += (lx - trail[i].x) * (0.28 - i * 0.05);
-        trail[i].y += (ly - trail[i].y) * (0.28 - i * 0.05);
-        drops[i].style.transform = `translate3d(${trail[i].x.toFixed(1)}px, ${trail[i].y.toFixed(1)}px, 0) translate(-50%, -50%)`;
-        lx = trail[i].x; ly = trail[i].y;
-      }
-      requestAnimationFrame(loop);
-    }
-    requestAnimationFrame(loop);
+    const Engine = window.PulseTrackStudioCursor;
+    if (!Engine || prefersReduced) return;
+    const cursor = new Engine({ mode: "dashboard" });
+    cursor.init();
+    window.__PT_DASH_CURSOR__ = cursor;
   }
 
   /* ------------------------------------------------------------

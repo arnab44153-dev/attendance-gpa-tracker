@@ -938,6 +938,7 @@
 
     heading.addEventListener("pointerenter", () => {
       document.documentElement.setAttribute("data-pt-brush", "1");
+      document.documentElement.style.setProperty("--pt-brush-pigment", PIGMENTS[pigmentIdx % PIGMENTS.length]);
     });
 
     heading.addEventListener("pointerleave", () => {
@@ -946,6 +947,7 @@
       const chars = heading.querySelectorAll(".dash-dodge-char");
       setTimeout(() => {
         if (document.documentElement.getAttribute("data-pt-brush") === "1") return;
+        document.documentElement.style.removeProperty("--pt-brush-pigment");
         chars.forEach((ch, idx) => {
           setTimeout(() => {
             ch.style.color = "";
@@ -967,6 +969,7 @@
           ch.dataset.paintedTs = String(Date.now());
           ch.style.color = color;
           ch.style.textShadow = `0 2px 10px ${color}55`;
+          document.documentElement.style.setProperty("--pt-brush-pigment", color);
           return;
         }
       }
